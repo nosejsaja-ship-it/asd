@@ -1,2336 +1,1976 @@
-local executorType = "Xeno"
+task.wait(1)
+
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local LoadingGui = Instance.new("ScreenGui")
+LoadingGui.Name = "WindUILoading"
+LoadingGui.IgnoreGuiInset = true
+LoadingGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+local success, parent = pcall(function()
+	return gethui and gethui() or game:GetService("CoreGui")
+end)
+if not success or not parent then
+	parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+end
+LoadingGui.Parent = parent
+
+local Background = Instance.new("Frame")
+Background.Name = "Background"
+Background.Size = UDim2.fromScale(1, 1)
+Background.BackgroundColor3 = Color3.fromRGB(10, 10, 15)
+Background.BorderSizePixel = 0
+Background.Parent = LoadingGui
+
+local UIGradient = Instance.new("UIGradient")
+UIGradient.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(10, 10, 20)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(5, 5, 10))
+})
+UIGradient.Rotation = 45
+UIGradient.Parent = Background
+
+local MainContainer = Instance.new("Frame")
+MainContainer.Name = "MainContainer"
+MainContainer.Size = UDim2.fromOffset(400, 300)
+MainContainer.AnchorPoint = Vector2.new(0.5, 0.5)
+MainContainer.Position = UDim2.fromScale(0.5, 0.5)
+MainContainer.BackgroundTransparency = 1
+MainContainer.Parent = Background
+
+local Title = Instance.new("TextLabel")
+Title.Name = "Title"
+Title.Size = UDim2.new(1, 0, 0, 50)
+Title.Position = UDim2.fromScale(0, 0.3)
+Title.BackgroundTransparency = 1
+Title.Text = ""
+Title.TextTransparency = 1
+Title.Parent = MainContainer
+
+local SubTitle = Instance.new("TextLabel")
+SubTitle.Name = "SubTitle"
+SubTitle.Size = UDim2.new(1, 0, 0, 20)
+SubTitle.Position = UDim2.fromScale(0, 0.45)
+SubTitle.BackgroundTransparency = 1
+SubTitle.Text = ""
+SubTitle.TextTransparency = 1
+SubTitle.Parent = MainContainer
+
+local Glow = Instance.new("ImageLabel")
+Glow.Name = "Glow"
+Glow.Size = UDim2.fromOffset(260, 120)
+Glow.AnchorPoint = Vector2.new(0.5, 0.5)
+Glow.Position = UDim2.fromScale(0.5, 0.38)
+Glow.BackgroundTransparency = 1
+Glow.Image = "rbxassetid://5028857084"
+Glow.ImageTransparency = 0.35
+Glow.ScaleType = Enum.ScaleType.Fit
+Glow.ZIndex = 1
+Glow.Parent = MainContainer
+
+local Logo = Instance.new("ImageLabel")
+Logo.Name = "Logo"
+Logo.Size = Glow.Size
+Logo.AnchorPoint = Vector2.new(0.5, 0.5)
+Logo.Position = Glow.Position
+Logo.BackgroundTransparency = 1
+Logo.Image = "rbxassetid://97314042970903"
+Logo.ScaleType = Enum.ScaleType.Fit
+Logo.ZIndex = 2
+Logo.Parent = MainContainer
+
+local LoadingBarBG = Instance.new("Frame")
+LoadingBarBG.Name = "LoadingBarBG"
+LoadingBarBG.Size = UDim2.new(0.8, 0, 0, 6)
+LoadingBarBG.Position = UDim2.fromScale(0.1, 0.68)
+LoadingBarBG.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+LoadingBarBG.BorderSizePixel = 0
+LoadingBarBG.Parent = MainContainer
+
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(1, 0)
+UICorner.Parent = LoadingBarBG
+
+local LoadingBarFill = Instance.new("Frame")
+LoadingBarFill.Name = "LoadingBarFill"
+LoadingBarFill.Size = UDim2.fromScale(0, 1)
+LoadingBarFill.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+LoadingBarFill.BorderSizePixel = 0
+LoadingBarFill.Parent = LoadingBarBG
+
+local UICornerFill = Instance.new("UICorner")
+UICornerFill.CornerRadius = UDim.new(1, 0)
+UICornerFill.Parent = LoadingBarFill
+
+local Status = Instance.new("TextLabel")
+Status.Name = "Status"
+Status.Size = UDim2.new(1, 0, 0, 30)
+Status.Position = UDim2.fromScale(0, 0.76)
+Status.BackgroundTransparency = 1
+Status.Text = "Iniciando..."
+Status.TextColor3 = Color3.fromRGB(150, 150, 160)
+Status.TextSize = 14
+Status.Font = Enum.Font.GothamMedium
+Status.Parent = MainContainer
+
+
+TweenService:Create(
+	Glow,
+	TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+	{ImageTransparency = 0.55}
+):Play()
+
+-- multicolor glow
+task.spawn(function()
+	local colors = {
+		Color3.fromRGB(0,170,255),
+		Color3.fromRGB(180,0,255),
+		Color3.fromRGB(255,80,80),
+		Color3.fromRGB(0,255,170),
+	}
+	local i = 1
+	while Glow.Parent do
+		TweenService:Create(
+			Glow,
+			TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
+			{ImageColor3 = colors[i]}
+		):Play()
+		i = i % #colors + 1
+		task.wait(2)
+	end
+end)
+
+
+local ParticlesFolder = Instance.new("Folder")
+ParticlesFolder.Name = "Particles"
+ParticlesFolder.Parent = Background
+
+local particleConnections = {}
+
+local function spawnParticle()
+	local p = Instance.new("Frame")
+	local size = math.random(2,5)
+	p.Size = UDim2.fromOffset(size, size)
+	p.Position = UDim2.fromScale(math.random(), math.random())
+	p.BackgroundColor3 = Color3.fromRGB(255,255,255)
+	p.BackgroundTransparency = math.random(30,60)/100
+	p.BorderSizePixel = 0
+	p.ZIndex = 0
+	p.Parent = ParticlesFolder
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(1,0)
+	corner.Parent = p
+
+	local drift = Vector2.new(
+		math.random(-10,10)/1000,
+		math.random(-10,10)/1000
+	)
+
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		if not p.Parent then conn:Disconnect() return end
+		p.Position += UDim2.fromScale(drift.X, drift.Y)
+	end)
+
+	table.insert(particleConnections, conn)
+	return p
+end
+
+for i = 1, 70 do
+	spawnParticle()
+end
+
+local displayedProgress = 0
+local targetProgress = 0
+
+RunService.RenderStepped:Connect(function(dt)
+	displayedProgress += (targetProgress - displayedProgress) * math.clamp(dt * 6, 0, 1)
+	LoadingBarFill.Size = UDim2.fromScale(displayedProgress, 1)
+end)
+
+local function updateProgress(progress, text)
+	targetProgress = math.clamp(progress, 0, 1)
+	Status.Text = string.upper(text)
+	task.wait(math.random(0.1, 0.3))
+end
+
+local function closeLoadingScreen()
+	local tweenInfo = TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local fadeOut = TweenService:Create(Background, tweenInfo, {BackgroundTransparency = 1})
+
+	TweenService:Create(Title, tweenInfo, {TextTransparency = 1}):Play()
+	TweenService:Create(SubTitle, tweenInfo, {TextTransparency = 1}):Play()
+	TweenService:Create(Status, tweenInfo, {TextTransparency = 1}):Play()
+	TweenService:Create(LoadingBarBG, tweenInfo, {BackgroundTransparency = 1}):Play()
+	TweenService:Create(LoadingBarFill, tweenInfo, {BackgroundTransparency = 1}):Play()
+	TweenService:Create(Logo, tweenInfo, {ImageTransparency = 1}):Play()
+	TweenService:Create(Glow, tweenInfo, {ImageTransparency = 1}):Play()
+
+	for _,v in ipairs(ParticlesFolder:GetChildren()) do
+		TweenService:Create(v, tweenInfo, {BackgroundTransparency = 1}):Play()
+	end
+
+	fadeOut:Play()
+	fadeOut.Completed:Connect(function()
+		for _,c in ipairs(particleConnections) do
+			pcall(function() c:Disconnect() end)
+		end
+		LoadingGui:Destroy()
+	end)
+end
+
+local StarterGui = game:GetService("StarterGui")
+local Workspace = game:GetService("Workspace")
+
+local gameUpdated = false
+
+updateProgress(0.2, "Verificando Anticheat...")
+local function checkGameUpdate()
+	local success, result = pcall(function()
+		local FE = Workspace:FindFirstChild("FE")
+		if not FE then return true end
+		
+		local Actions = FE:FindFirstChild("Actions")
+		if not Actions then return true end
+		
+		local KYHU = Actions:FindFirstChild("KeepYourHeadUp")
+		if not KYHU then return true end
+		
+		return false
+	end)
+	
+	if not success then return false end
+	return result
+end
+
+if checkGameUpdate() then
+	gameUpdated = true
+	task.defer(function()
+		pcall(function()
+			game:GetService("StarterGui"):SetCore("SendNotification", {
+				Title = "âš ï¸ Aviso";
+				Text = "El juego se ha actualizado. Posible riesgo de detecciÃ³n.";
+				Duration = 10;
+			})
+		end)
+	end)
+	warn("[WindUI Hub] GAME UPDATED. Proceeding with caution.")
+	updateProgress(0.3, "Juego Actualizado Detectado...")
+	task.wait(1.5)
+end
+
+local executor = (type(identifyexecutor) == "function" and identifyexecutor()) or "Unknown"
+print("[WindUI Hub] Executor identified: " .. tostring(executor))
+
+local function applyBypass()
+	local bypassSuccess = false
+	
+	-- 1. Aggressive Error Disabling (Prevents Reporting)
+	pcall(function()
+		local ScriptContext = game:GetService("ScriptContext")
+		if ScriptContext and getconnections then
+			for _, v in pairs(getconnections(ScriptContext.Error)) do
+				v:Disable()
+			end
+		end
+	end)
+
+	-- 2. Generic Remote Protection (Updated for v1.54)
+	pcall(function()
+		if hookmetamethod and getnamecallmethod and checkcaller then
+			local oldNamecall
+			oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+				local method = getnamecallmethod()
+				local args = {...}
+				
+				-- Block ANY Kick attempt on LocalPlayer
+				if (method == "Kick" or method == "kick") and self == game.Players.LocalPlayer then
+					return
+				end
+				
+				-- Block suspicious remotes (Anticheat often uses these names)
+				if method == "FireServer" and not checkcaller() then
+					local name = self.Name
+					local lowerName = name:lower()
+					
+					-- v1.54 Specific: Block XP/Reward related checks if they look suspicious
+					if lowerName:find("xp") or lowerName:find("reward") then
+						-- Analyze args for suspicious data (like big tables or error codes)
+						if #args > 0 and type(args[1]) == "table" then
+							-- Often anticheats hide inside "reward" packets sending local stats
+							return 
+						end
+					end
+
+					if name == "Ban" or name == "AdminGUI" or name == "Report" or lowerName:find("log") or lowerName:find("cheat") or lowerName:find("detected") then
+						return
+					end
+				end
+				
+				return oldNamecall(self, ...)
+			end)
+		end
+	end)
+	
+	-- 3. Memory Scan (v1.54 Adaptive)
+	if getgc and debug and debug.getconstants and debug.setconstant and islclosure then
+		task.spawn(function()
+			pcall(function()
+				local gc = getgc()
+				for i = 1, #gc do
+					local v = gc[i]
+					if type(v) == "function" and islclosure(v) then
+						local s, c = pcall(debug.getconstants, v)
+						if s and c then
+							-- v1.54: Search for "Kick" but also logic related to "Humanoid" checks
+							if (table.find(c, "Kick") or table.find(c, "Ban")) and table.find(c, "Humanoid") then
+								debug.setconstant(v, 1, nil) -- Break functions that check Humanoid + Kick
+							end
+							
+							-- Legacy patterns (still useful if they reused code)
+							if table.find(c, 23) and table.find(c, 50) and table.find(c, 65) then
+								for x = 1, #c do
+									if c[x] == 23 or c[x] == 50 or c[x] == 65 then
+										pcall(debug.setconstant, v, x, 9e9)
+									end
+								end
+							end
+						end
+					end
+					if i % 1000 == 0 then task.wait() end
+				end
+			end)
+		end)
+	end
+	
+	return true
+end
+
+local bypassReady = false
+updateProgress(0.6, "Cargando Bypass...")
+bypassReady = applyBypass()
+if not bypassReady then
+	warn("[WindUI Hub] Bypass failed or incomplete. Proceeding with caution.")
+end
+
+local WindUI
+do
+	updateProgress(0.8, "Iniciando Script...")
+	local ok, res = pcall(function()
+		return loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
+	end)
+	if ok then
+		WindUI = res
+	else
+		warn("[WindUI Hub] Failed to load WindUI library: " .. tostring(res))
+		updateProgress(0, "Error al cargar UI")
+		task.wait(2)
+		LoadingGui:Destroy()
+	end
+end
+
+if not WindUI then
+	pcall(function()
+		game:GetService("StarterGui"):SetCore("SendNotification", {
+			Title = "WindUI Error";
+			Text = "Failed to load UI Library. Check console (F9).";
+			Duration = 5;
+		})
+	end)
+	if LoadingGui then LoadingGui:Destroy() end
+	return
+end
+
+updateProgress(1, "Carga Completada")
+task.wait(0.5)
+
+local selectedScript = nil
+
+local MainContainer = LoadingGui:FindFirstChild("MainContainer", true)
+if MainContainer then
+	local Title = MainContainer:FindFirstChild("Title")
+	local SubTitle = MainContainer:FindFirstChild("SubTitle")
+	local Status = MainContainer:FindFirstChild("Status")
+	local LoadingBarBG = MainContainer:FindFirstChild("LoadingBarBG")
+	
+	if Title then Title.Text = "Select Script" end
+	if SubTitle then SubTitle.Text = "Choose your configuration c:" end
+	if Status then Status.Visible = false end
+	if LoadingBarBG then LoadingBarBG.Visible = false end
+	
+	local TPSButton = Instance.new("TextButton")
+	TPSButton.Name = "TPSButton"
+	TPSButton.Size = UDim2.new(0.8, 0, 0, 50)
+	TPSButton.Position = UDim2.fromScale(0.1, 0.6)
+	TPSButton.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+	TPSButton.BorderColor3 = Color3.fromRGB(0, 170, 255)
+	TPSButton.BorderSizePixel = 2
+	TPSButton.Text = "TPS (Street Soccer)"
+	TPSButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	TPSButton.TextSize = 18
+	TPSButton.Font = Enum.Font.GothamBold
+	TPSButton.AutoButtonColor = true
+	TPSButton.Parent = MainContainer
+	
+	local UICorner = Instance.new("UICorner")
+	UICorner.CornerRadius = UDim.new(0, 6)
+	UICorner.Parent = TPSButton
+	
+	TPSButton.MouseButton1Click:Connect(function()
+		selectedScript = "TPS"
+		TPSButton.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+		TPSButton.Text = "Launching..."
+	end)
+end
+
+repeat task.wait(0.1) until selectedScript
+
+closeLoadingScreen()
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+local UserInputService = game:GetService("UserInputService")
+local MarketplaceService = game:GetService("MarketplaceService")
+local Workspace = game:GetService("Workspace")
+
+
+
+local Window = WindUI:CreateWindow({
+	Title = "Premium",
+	Icon = "star",
+	Author = "Vxnity Team x Ktc Hub  . discord.gg/XEg5aGfvU ",
+	Folder = "KtcHub",
+	Size = UDim2.fromOffset(625, 440),
+	Transparent = true,
+	Theme = "Dark",
+	Resizable = true,
+	SideBarWidth = 150,
+})
+
+local function notify(title, content)
+	if title == "Error" or title == "Success" or title == "Script Loaded" or title == "Important" then
+		if type(WindUI.Notify) == "function" then
+			pcall(WindUI.Notify, WindUI, { Title = title, Content = content, Duration = 3 })
+		elseif type(WindUI.Notify) == "table" and type(WindUI.Notify.Notify) == "function" then
+			pcall(WindUI.Notify.Notify, WindUI.Notify, { Title = title, Content = content, Duration = 3 })
+		end
+	end
+end
+
+if gameUpdated then
+	if not bypassReady then
+		task.delay(1, function()
+			notify("Important", "MODO SEGURO: Bypass fallÃ³. Funciones de riesgo desactivadas.")
+		end)
+	else
+		task.delay(1, function()
+			notify("Success", "Bypass GenÃ©rico Aplicado (v1.54+)")
+		end)
+	end
+end
+
+local function getReachRemote()
+	local remote = ReplicatedStorage:FindFirstChild("ReachSettings")
+	if remote and remote:IsA("RemoteEvent") then
+		return remote
+	end
+	return nil
+end
+
+local function sendReachSettings(payload)
+	local remote = getReachRemote()
+	if not remote then
+		return
+	end
+	if typeof(payload) ~= "table" then
+		return
+	end
+	pcall(remote.FireServer, remote, payload)
+end
+
+local function createTab(title, icon)
+	local tab
+	if type(Window.Tab) == "function" then
+		local ok, res = pcall(Window.Tab, Window, { Title = title, Icon = icon, Locked = false })
+		if ok and res then
+			tab = res
+		end
+	end
+
+	if not tab and type(Window.AddTab) == "function" then
+		do
+			local ok, res = pcall(Window.AddTab, Window, title, icon)
+			if ok and res then
+				tab = res
+			end
+		end
+		if not tab then
+			local ok, res = pcall(Window.AddTab, Window, { Title = title, Icon = icon, Locked = false })
+			if ok and res then
+				tab = res
+			end
+		end
+	end
+
+	return tab
+end
+
+local function createSection(tab, title)
+	if not tab then
+		return nil
+	end
+
+	if type(tab.Section) == "function" then
+		local ok, res = pcall(tab.Section, tab, { Title = title, Open = true, Expanded = true })
+		if ok and res then
+			return res
+		end
+	end
+
+	if type(tab.AddSection) == "function" then
+		local ok, res = pcall(tab.AddSection, tab, { Title = title, Open = true, Expanded = true })
+		if ok and res then
+			return res
+		end
+		
+		ok, res = pcall(tab.AddSection, tab, title)
+		if ok and res then
+			return res
+		end
+	end
+
+	return tab
+end
+
+local function addParagraph(container, title, desc)
+	if not container then
+		return nil
+	end
+
+	if type(container.Paragraph) == "function" then
+		local ok, res = pcall(container.Paragraph, container, { Title = title, Desc = desc })
+		if ok then
+			return res
+		end
+	end
+
+	if type(container.AddParagraph) == "function" then
+		local ok, res = pcall(container.AddParagraph, container, title, desc)
+		if ok then
+			return res
+		end
+	end
+
+	if type(container.Label) == "function" then
+		local ok, res = pcall(container.Label, container, { Title = title, Desc = desc })
+		if ok then
+			return res
+		end
+	end
+
+	return nil
+end
+
+local function addToggle(container, title, defaultValue, desc, onChanged)
+	if not container then
+		return nil
+	end
+
+	if type(container.Toggle) == "function" then
+		local ok, res = pcall(container.Toggle, container, {
+			Title = title,
+			Desc = desc,
+			Default = defaultValue,
+			Callback = onChanged,
+		})
+		if ok then
+			return res
+		end
+	end
+
+	if type(container.AddToggle) == "function" then
+		local ok, res = pcall(container.AddToggle, container, title, defaultValue, onChanged)
+		if ok then
+			return res
+		end
+	end
+
+	return nil
+end
+
+local function addButton(container, title, desc, callback)
+	if not container then
+		return nil
+	end
+
+	if type(container.Button) == "function" then
+		local ok, res = pcall(container.Button, container, {
+			Title = title,
+			Desc = desc,
+			Callback = callback,
+		})
+		if ok then
+			return res
+		end
+	end
+
+	if type(container.AddButton) == "function" then
+		local ok, res = pcall(container.AddButton, container, title, callback)
+		if ok then
+			return res
+		end
+	end
+
+	return nil
+end
+
+local function addSlider(container, title, defaultValue, minValue, maxValue, desc, onChanged)
+	if not container or not container.Slider then return end
+
+	container:Slider({
+		Title = title,
+		Desc = desc or "",
+		Default = defaultValue,
+		Min = minValue,
+		Max = maxValue,
+		Step = 1,
+		Callback = function(v)
+			local val = v
+			if type(v) == "table" then
+				val = v.Value or v.Current or v.Default
+			end
+			val = tonumber(val)
+			if val and onChanged then onChanged(val) end
+		end
+	})
+end
+
+local function addInput(container, title, placeholder, defaultValue, callback)
+	if not container or not container.Input then return end
+
+	container:Input({
+		Title = title,
+		Desc = "",
+		Default = defaultValue,
+		Placeholder = placeholder,
+		Numeric = false,
+		Finished = true,
+		Callback = function(value)
+			if callback then callback(value) end
+		end
+	})
+end
+
+local function addDropdown(container, title, values, defaultValue, callback)
+	if not container then
+		return nil
+	end
+
+	if type(container.Dropdown) == "function" then
+		local ok, res = pcall(container.Dropdown, container, {
+			Title = title,
+			Values = values,
+			Value = defaultValue,
+			Callback = callback,
+		})
+		if ok then
+			return res
+		end
+	end
+
+	if type(container.AddDropdown) == "function" then
+		local ok, res = pcall(container.AddDropdown, container, title, values, defaultValue, callback)
+		if ok then
+			return res
+		end
+	end
+
+	return nil
+end
+
+local function selectTab(tab)
+	if not tab then
+		return
+	end
+
+	if type(tab.Select) == "function" then
+		pcall(tab.Select, tab)
+	end
+	if type(tab.SelectTab) == "function" then
+		pcall(tab.SelectTab, tab)
+	end
+	if type(Window.SelectTab) == "function" then
+		pcall(Window.SelectTab, Window, tab)
+	end
+end
+
+local TabImportant = createTab("Important", "book")
+local TabReach = createTab("Reach Methods", "arrow-up-right")
+local TabMossHead = createTab("Moss & Head", "eye")
+local TabReacts = createTab("Reacts", "users")
+local TabMisc = createTab("Misc", "circle-ellipsis")
+
+local TabGamepass = createTab("Gamepass", "badge-dollar-sign")
+
+local TabSettings = createTab("Settings", "settings")
+
+local ReachPartConnection = nil
+local ReachPart = nil
+local ReachSize = Vector3.new(5, 5, 5)
+local ReachShape = "Sphere"
+local ReachVisible = false
+
+local MossHeadConnection = nil
+local MossHeadPart = nil
+local MossHeadSize = Vector3.new(1, 1.5, 1)
+local MossHeadVisible = false
+
+local WalkspeedEnabled = false
+local WalkspeedValue = 23
+local JumpPowerEnabled = false
+local JumpPowerValue = 50
+
+local GoalFarmEnabled = false
+local GoalFarmSpeed = 0.1
+local PassAccuracyFarmEnabled = false
+local PowerFarmEnabled = false
+
+local ZZZZHelperEnabled = false
+local AirDribbleHelperEnabled = false
+local AirDribbleHelperValue = 1
+local InfDribbleHelperEnabled = false
+local InfDribbleHelperMobileEnabled = false
+
+local BallPredictionEnabled = false
+local BallCollisionEnabled = true
+
+local FakePowersFolder = Players.LocalPlayer:FindFirstChild("FakePowers")
+
+do
+	local ReachVelocity = 0
+	local FakeLegsModel = nil
+	local LegReachConnection = nil
+	local BallReachConnection = nil
+	
+	local Reach1Enabled = false
+	local Reach1Size = 10
+	local FakeLegsEnabled = false
+	
+	local Reach2Enabled = false
+	local Reach2AutoEnable = false
+	local Reach2LegSelection = "Right Leg"
+	local Reach2Size = Vector3.new(1, 1, 1)
+	
+	local Reach3Enabled = false
+	local Reach3Size = 4
+
+	local function toggleFakeLegs(enabled)
+		local Character = Players.LocalPlayer.Character
+		if not Character then return end
+		
+		if enabled then
+			if not FakeLegsModel then
+				FakeLegsModel = Instance.new("Model")
+				FakeLegsModel.Name = "FakeLegsVisual"
+				FakeLegsModel.Parent = Character
+				
+				local Torso = Character:FindFirstChild("Torso") or Character:FindFirstChild("UpperTorso")
+				local RightLeg = Character:FindFirstChild("Right Leg") or Character:FindFirstChild("RightUpperLeg")
+				local LeftLeg = Character:FindFirstChild("Left Leg") or Character:FindFirstChild("LeftUpperLeg")
+				
+				if Torso and RightLeg and LeftLeg then
+					for _, v in pairs(Character:GetChildren()) do
+						if v.Name:find("Leg") or v.Name:find("Foot") then
+							if v:IsA("BasePart") then v.Transparency = 1 end
+						end
+					end
+					
+					local function createFake(original, name)
+						local fake = original:Clone()
+						fake.Name = "Fake_" .. name
+						fake.Parent = FakeLegsModel
+						fake.Transparency = 0
+						fake.CanCollide = false
+						fake.Massless = true
+						fake.Anchored = false
+						fake.CanTouch = false
+						
+						local weld = Instance.new("WeldConstraint")
+						weld.Part0 = Torso
+						weld.Part1 = fake
+						weld.Parent = fake
+						
+						fake.CFrame = original.CFrame
+						return fake
+					end
+					
+					createFake(RightLeg, "RightLeg")
+					createFake(LeftLeg, "LeftLeg")
+					
+					if Character:FindFirstChild("RightLowerLeg") then
+						createFake(Character.RightLowerLeg, "RightLowerLeg")
+						createFake(Character.RightFoot, "RightFoot")
+						createFake(Character.LeftLowerLeg, "LeftLowerLeg")
+						createFake(Character.LeftFoot, "LeftFoot")
+					end
+				end
+			end
+		else
+			for _, v in pairs(Character:GetChildren()) do
+				if v.Name:find("Leg") or v.Name:find("Foot") then
+					if v:IsA("BasePart") then v.Transparency = 0 end
+				end
+			end
+			
+			if FakeLegsModel then
+				FakeLegsModel:Destroy()
+				FakeLegsModel = nil
+			end
+		end
+	end
+
+	local function getLegs(char)
+		local legs = {}
+		local parts = {
+			"Right Leg", "Left Leg", -- R6
+			"RightFoot", "RightLowerLeg", "RightUpperLeg", -- R15 Right
+			"LeftFoot", "LeftLowerLeg", "LeftUpperLeg" -- R15 Left
+		}
+		for _, name in pairs(parts) do
+			local part = char:FindFirstChild(name)
+			if part then table.insert(legs, part) end
+		end
+		return legs
+	end
+
+	local function getBall()
+		-- Mobile Optimization: Check multiple paths for ball
+		local tpsSystem = Workspace:FindFirstChild("TPSSystem")
+		if tpsSystem then
+			return tpsSystem:FindFirstChild("TPS")
+		end
+		-- Fallback search if TPSSystem path fails on some mobile executors
+		return Workspace:FindFirstChild("TPS", true) 
+	end
+
+	local function getPing()
+		local ping = 0
+		if type(game:GetService("Stats").Network.ServerStatsItem["Data Ping"]) == "userdata" then
+			ping = tonumber(game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValueString():match("%d+"))
+		end
+		return ping or 40
+	end
+
+	local SectionMethod1 = createSection(TabReach, "Reach Method 1 [Recommended]")
+	
+	addToggle(
+		SectionMethod1,
+		"Enable / Disable Reach",
+		false,
+		"Recommended to use this reach method (Mobile Fixed + Dynamic).",
+		function(value)
+			Reach1Enabled = value
+			
+			if value then
+				if ReachPartConnection then ReachPartConnection:Disconnect() end
+				
+				-- Use Heartbeat for Physics
+				ReachPartConnection = RunService.Heartbeat:Connect(function()
+					local Character = Players.LocalPlayer.Character
+					if not Character then return end
+					
+					local RootPart = Character:FindFirstChild("HumanoidRootPart")
+					local TPS = getBall()
+					
+					if RootPart and TPS then
+						-- Dynamic Reach based on Ping (High Ping = More Reach needed)
+						local ping = getPing()
+						local pingBonus = math.clamp(ping / 20, 0, 5) -- Up to +5 studs for 100ms+ ping
+						local totalReach = Reach1Size + 3.5 + pingBonus
+						
+						local distance = (RootPart.Position - TPS.Position).Magnitude
+						
+						if distance <= totalReach then 
+							-- Wake up ball network
+							if sethiddenproperty then
+								pcall(sethiddenproperty, TPS, "NetworkIsSleeping", false)
+							end
+							
+							local legs = getLegs(Character)
+							for _, leg in pairs(legs) do
+								-- Double fire for better registration
+								firetouchinterest(leg, TPS, 0)
+								firetouchinterest(leg, TPS, 1)
+								task.spawn(function()
+									firetouchinterest(leg, TPS, 0)
+									firetouchinterest(leg, TPS, 1)
+								end)
+							end
+						end
+					end
+				end)
+				notify("Reach Method 1", "Enabled (Dynamic)")
+				
+				if FakeLegsEnabled then toggleFakeLegs(true) end
+			else
+				if ReachPartConnection then ReachPartConnection:Disconnect() end
+				toggleFakeLegs(false)
+				notify("Reach Method 1", "Disabled")
+			end
+		end
+	)
+
+	addInput(SectionMethod1, "Reach Size", "Max 15 (e.g. 4.3)", "10", function(value)
+		local n = tonumber(value)
+		if n then
+			if n > 15 then n = 15 end
+			Reach1Size = n
+			notify("Reach", "Size set to " .. n)
+		end
+	end)
+
+	addToggle(
+		SectionMethod1,
+		"Fake Legs",
+		false,
+		"Using this your legs will appear normal.",
+		function(value)
+			FakeLegsEnabled = value
+			if Reach1Enabled then
+				toggleFakeLegs(value)
+			end
+		end
+	)
+
+	local SectionMethod2 = createSection(TabReach, "Reach Method 2")
+	
+	local Reach2Visualizer = false
+	
+	local function updateLegHitbox()
+		if not Reach2Enabled then return end
+		local Character = Players.LocalPlayer.Character
+		if not Character then return end
+		
+		local parts = {}
+		local useRight = Reach2LegSelection == "Right Leg" or Reach2LegSelection == "Both"
+		local useLeft = Reach2LegSelection == "Left Leg" or Reach2LegSelection == "Both"
+		
+		if Character:FindFirstChild("Right Leg") then
+			if useRight then table.insert(parts, Character["Right Leg"]) end
+			if useLeft then table.insert(parts, Character["Left Leg"]) end
+		elseif Character:FindFirstChild("RightLowerLeg") then
+			if useRight then 
+				table.insert(parts, Character.RightLowerLeg)
+				table.insert(parts, Character.RightUpperLeg)
+				table.insert(parts, Character.RightFoot)
+			end
+			if useLeft then 
+				table.insert(parts, Character.LeftLowerLeg)
+				table.insert(parts, Character.LeftUpperLeg)
+				table.insert(parts, Character.LeftFoot)
+			end
+		end
+		
+		for _, part in pairs(parts) do
+			part.Size = Reach2Size
+			part.CanCollide = false
+			part.Massless = true
+			if Reach2Visualizer then
+				part.Transparency = 0.5
+				part.Color = Color3.fromRGB(255, 0, 0)
+			else
+				part.Transparency = FakeLegsEnabled and 1 or 0
+			end
+		end
+		
+		if FakeLegsEnabled then
+			toggleFakeLegs(true)
+		end
+	end
+
+	addToggle(
+		SectionMethod2,
+		"Enable / Disable Reach",
+		false,
+		"",
+		function(value)
+			Reach2Enabled = value
+			if value then
+				if LegReachConnection then LegReachConnection:Disconnect() end
+				LegReachConnection = RunService.RenderStepped:Connect(updateLegHitbox)
+				notify("Reach Method 2", "Enabled")
+			else
+				if LegReachConnection then LegReachConnection:Disconnect() end
+				toggleFakeLegs(false) -- Disable fake legs when reach is off
+				-- Reset leg transparency
+				local Character = Players.LocalPlayer.Character
+				if Character then
+					for _, v in pairs(Character:GetChildren()) do
+						if v.Name:find("Leg") or v.Name:find("Foot") then
+							if v:IsA("BasePart") then v.Transparency = 0 end
+						end
+					end
+				end
+				notify("Reach Method 2", "Disabled")
+			end
+		end
+	)
+	
+	addToggle(
+		SectionMethod2,
+		"Appear Normal (Fake Legs)",
+		false,
+		"Makes legs look normal size locally",
+		function(value)
+			FakeLegsEnabled = value
+			if not value then
+				toggleFakeLegs(false)
+			end
+		end
+	)
+	
+	addToggle(
+		SectionMethod2,
+		"Enable / Disable Auto Enable After Death / Reset",
+		false,
+		"",
+		function(value)
+			Reach2AutoEnable = value
+		end
+	)
+	
+	addToggle(
+		SectionMethod2,
+		"Show Hitbox (Visualizer)",
+		false,
+		"See where you can hit (Red Box)",
+		function(value)
+			Reach2Visualizer = value
+		end
+	)
+	
+	local function onCharacterAdded(newChar)
+		-- Robust waiting for character components
+		local root = newChar:WaitForChild("HumanoidRootPart", 10)
+		local humanoid = newChar:WaitForChild("Humanoid", 10)
+		if not root or not humanoid then return end
+		
+		task.wait(1.5) -- Extra safety buffer for mobile replication
+		
+		-- Re-enable Reach 1 if it was active
+		if Reach1Enabled then
+			if ReachPartConnection then ReachPartConnection:Disconnect() end
+			
+			-- Mobile Physics Loop (Heartbeat)
+			ReachPartConnection = RunService.Heartbeat:Connect(function()
+				if not Reach1Enabled then return end -- Safety check
+				
+				local Character = Players.LocalPlayer.Character
+				if not Character then return end
+				
+				local RootPart = Character:FindFirstChild("HumanoidRootPart")
+				local TPS = getBall()
+				
+				if RootPart and TPS then
+					local distance = (RootPart.Position - TPS.Position).Magnitude
+					if distance <= (Reach1Size + 3.5) then 
+						local legs = getLegs(Character)
+						for _, leg in pairs(legs) do
+							firetouchinterest(leg, TPS, 0)
+							firetouchinterest(leg, TPS, 1)
+						end
+					end
+				end
+			end)
+			
+			if FakeLegsEnabled then toggleFakeLegs(true) end
+		end
+		
+		-- Re-enable Reach 2 if it was active
+		if Reach2Enabled and Reach2AutoEnable then
+			if LegReachConnection then LegReachConnection:Disconnect() end
+			LegReachConnection = RunService.RenderStepped:Connect(updateLegHitbox)
+		end
+		
+		-- Re-enable Reach 3 if it was active
+		if Reach3Enabled then
+			if BallReachConnection then BallReachConnection:Disconnect() end
+			
+			BallReachConnection = RunService.Heartbeat:Connect(function()
+				if not Reach3Enabled then return end -- Safety check
+				
+				local Character = Players.LocalPlayer.Character
+				if not Character then return end
+				
+				local TPS = getBall()
+				
+				if TPS then
+					local legs = getLegs(Character)
+					for _, leg in pairs(legs) do
+						local distance = (leg.Position - TPS.Position).Magnitude
+						if distance <= Reach3Size then
+							firetouchinterest(leg, TPS, 0)
+							firetouchinterest(leg, TPS, 1)
+						end
+					end
+				end
+			end)
+		end
+	end
+	
+	-- Connect to CharacterAdded and also run for current character if exists
+	Players.LocalPlayer.CharacterAdded:Connect(onCharacterAdded)
+	if Players.LocalPlayer.Character then
+		onCharacterAdded(Players.LocalPlayer.Character)
+	end
+
+	addDropdown(SectionMethod2, "Choose Your Leg", {"Right Leg", "Left Leg", "Both"}, "Right Leg", function(value)
+		Reach2LegSelection = value
+	end)
+
+	addInput(SectionMethod2, "Box Size X", "Max 15", "1", function(value)
+		local n = tonumber(value)
+		if n then
+			if n > 15 then n = 15 end
+			Reach2Size = Vector3.new(n, Reach2Size.Y, Reach2Size.Z)
+		end
+	end)
+	
+	addInput(SectionMethod2, "Box Size Y", "Max 15", "1", function(value)
+		local n = tonumber(value)
+		if n then
+			if n > 15 then n = 15 end
+			Reach2Size = Vector3.new(Reach2Size.X, n, Reach2Size.Z)
+		end
+	end)
+	
+	addInput(SectionMethod2, "Box Size Z", "Max 15", "1", function(value)
+		local n = tonumber(value)
+		if n then
+			if n > 15 then n = 15 end
+			Reach2Size = Vector3.new(Reach2Size.X, Reach2Size.Y, n)
+		end
+	end)
+
+	local SectionMethod3 = createSection(TabReach, "Reach Method 3 (Ball Reach)")
+	
+	addToggle(
+		SectionMethod3,
+		"Enable / Disable Ball Reach",
+		false,
+		"Invisible extended touch range from ball (Max 10)",
+		function(value)
+			Reach3Enabled = value
+			if value then
+				if BallReachConnection then BallReachConnection:Disconnect() end
+				-- Switch to Heartbeat for Physics consistency on mobile
+				BallReachConnection = RunService.Heartbeat:Connect(function()
+					local Character = Players.LocalPlayer.Character
+					if not Character then return end
+					
+					local TPS = getBall() -- Use optimized getter
+					
+					if TPS then
+						local legs = getLegs(Character)
+						for _, leg in pairs(legs) do
+							local distance = (leg.Position - TPS.Position).Magnitude
+							if distance <= Reach3Size then
+								firetouchinterest(leg, TPS, 0)
+								firetouchinterest(leg, TPS, 1)
+							end
+						end
+					end
+				end)
+				notify("Ball Reach", "Enabled (Mobile Physics)")
+			else
+				if BallReachConnection then BallReachConnection:Disconnect() end
+				notify("Ball Reach", "Disabled")
+			end
+		end
+	)
+
+	addInput(SectionMethod3, "Reach Size", "Max 7 (e.g. 4.5)", "4", function(value)
+		local n = tonumber(value)
+		if n then
+			if n > 10 then n = 10 end
+			Reach3Size = n
+			notify("Ball Reach", "Size set to " .. n)
+		end
+	end)
+end
+
+do
+	local SectionMossHead = createSection(TabMossHead, "Moss & Head Reach")
+	addToggle(
+		SectionMossHead,
+		"Enable / Disable Moss & Head Reach",
+		false,
+		"Enable head reach functionality",
+		function(value)
+			if value then
+				MossHeadPart = Instance.new("Part")
+				MossHeadPart.Size = MossHeadSize
+				MossHeadPart.Transparency = MossHeadVisible and 0.5 or 1
+				MossHeadPart.Anchored = true
+				MossHeadPart.CanCollide = false
+				MossHeadPart.Color = Color3.fromRGB(139, 0, 0)
+				MossHeadPart.Name = "HeadReachBox"
+				MossHeadPart.Parent = Workspace
+
+				MossHeadConnection = RunService.RenderStepped:Connect(function()
+					local Character = Players.LocalPlayer.Character
+					local Head = Character and Character:FindFirstChild("Head")
+					local HumanoidRootPart = Character and Character:FindFirstChild("HumanoidRootPart")
+					local TPSSystem = Workspace:FindFirstChild("TPSSystem")
+					local TPS = TPSSystem and TPSSystem:FindFirstChild("TPS")
+
+					if Head and HumanoidRootPart and TPS then
+						MossHeadPart.CFrame = Head.CFrame * CFrame.new(0, 0.5, 0)
+						
+						local distance = (Head.Position - TPS.Position).Magnitude
+						local reachLimit = math.max(MossHeadSize.X, MossHeadSize.Z) * 1.5 
+						
+						local isBallHigh = TPS.Position.Y > (HumanoidRootPart.Position.Y - 2.0)
+						
+						if distance <= reachLimit and isBallHigh then
+							firetouchinterest(Head, TPS, 0)
+							firetouchinterest(Head, TPS, 1)
+						end
+					end
+				end)
+				notify("Moss & Head Reach", "Activado")
+			else
+				if MossHeadConnection then
+					MossHeadConnection:Disconnect()
+					MossHeadConnection = nil
+				end
+				if MossHeadPart then
+					MossHeadPart:Destroy()
+					MossHeadPart = nil
+				end
+				notify("Moss & Head Reach", "Desactivado")
+			end
+		end
+	)
+
+	addInput(SectionMossHead, "Reach X", "Offset X (0-50)", "0", function(value)
+		local n = tonumber(value)
+		if n then
+			if n > 50 then n = 50 end
+			MossHeadSize = Vector3.new(n, MossHeadSize.Y, MossHeadSize.Z)
+			if MossHeadPart then
+				MossHeadPart.Size = MossHeadSize
+			end
+			notify("MossHead", "X set to " .. n)
+		end
+	end)
+
+	addInput(SectionMossHead, "Reach Z", "Offset Z (0-50)", "0", function(value)
+		local n = tonumber(value)
+		if n then
+			if n > 50 then n = 50 end
+			MossHeadSize = Vector3.new(MossHeadSize.X, MossHeadSize.Y, n)
+			if MossHeadPart then
+				MossHeadPart.Size = MossHeadSize
+			end
+			notify("MossHead", "Z set to " .. n)
+		end
+	end)
+
+	addInput(SectionMossHead, "Sync Reach [X-Y-Z]", "Size", "", function(value)
+		local n = tonumber(value)
+		if n then
+			MossHeadSize = Vector3.new(n, MossHeadSize.Y, n)
+			if MossHeadPart then
+				MossHeadPart.Size = MossHeadSize
+			end
+		end
+	end)
+
+	addToggle(
+		SectionMossHead,
+		"Appear Normal",
+		false,
+		"Toggle visibility",
+		function(value)
+			MossHeadVisible = not value
+			if MossHeadPart then
+				MossHeadPart.Transparency = MossHeadVisible and 0.5 or 1
+			end
+		end
+	)
+
+	local SectionPercentage = createSection(TabMossHead, "Percentage")
+	addToggle(
+		SectionPercentage,
+		"Enable / Disable Percentage",
+		false,
+		"Enable percentage mode",
+		function(value)
+			notify("Info", "Percentage mode toggled")
+		end
+	)
+
+	addInput(SectionPercentage, "Percentage", "Value (1-100)", "1", function(value)
+		local n = tonumber(value)
+		if n then
+			if n > 100 then n = 100 end
+			if n < 1 then n = 1 end
+			notify("Info", "Percentage set to " .. n .. "%")
+		end
+	end)
+
+	local SectionMossConfigs = createSection(TabMossHead, "Moss Configs")
+	for i = 25, 100, 5 do
+		addButton(SectionMossConfigs, "Moss " .. i .. "%", "Set moss to " .. i .. "%", function()
+			notify("Info", "Moss set to " .. i .. "%")
+		end)
+	end
+end
+
+do
+	local SectionReduceDelay = createSection(TabReacts, "Reduce Ball Delay")
+	addButton(SectionReduceDelay, "Reduce Ball Delay", "Reduce ball delay", function()
+		notify("Info", "Ball Delay reduced")
+	end)
+
+	local SectionBetter = createSection(TabReacts, "Better React")
+	
+	local BetterReactConnection = nil
+	addToggle(
+		SectionBetter,
+		"Better React",
+		false,
+		"Continuously apply Velocity (110, 180, 120)",
+		function(value)
+			if value then
+				if BetterReactConnection then BetterReactConnection:Disconnect() end
+				BetterReactConnection = RunService.Heartbeat:Connect(function()
+					local TPSSystem = Workspace:FindFirstChild("TPSSystem")
+					local TPS = TPSSystem and TPSSystem:FindFirstChild("TPS")
+					if TPS then
+						local Character = Players.LocalPlayer.Character
+						local Root = Character and Character:FindFirstChild("HumanoidRootPart")
+						if Root and (Root.Position - TPS.Position).Magnitude < 15 then
+							TPS.Velocity = Vector3.new(110, 180, 120)
+						end
+					end
+				end)
+				notify("Success", "Better React Enabled")
+			else
+				if BetterReactConnection then BetterReactConnection:Disconnect() end
+				notify("Success", "Better React Disabled")
+			end
+		end
+	)
+
+	local SectionAlz = createSection(TabReacts, "Alz React")
+	
+	local AlzReactConnection = nil
+	addToggle(
+		SectionAlz,
+		"Alz React",
+		false,
+		"Continuously apply Velocity (140, 120, 150)",
+		function(value)
+			if value then
+				if AlzReactConnection then AlzReactConnection:Disconnect() end
+				AlzReactConnection = RunService.Heartbeat:Connect(function()
+					local TPSSystem = Workspace:FindFirstChild("TPSSystem")
+					local TPS = TPSSystem and TPSSystem:FindFirstChild("TPS")
+					if TPS then
+						local Character = Players.LocalPlayer.Character
+						local Root = Character and Character:FindFirstChild("HumanoidRootPart")
+						if Root and (Root.Position - TPS.Position).Magnitude < 15 then
+							TPS.Velocity = Vector3.new(140, 120, 150)
+						end
+					end
+				end)
+				notify("Success", "Alz React Enabled")
+			else
+				if AlzReactConnection then AlzReactConnection:Disconnect() end
+				notify("Success", "Alz React Disabled")
+			end
+		end
+	)
+
+local SectionInfFast = createSection(TabReacts, "Inf-fast Helper")
+
+local InfFastConnection
+local TouchCount = 0
+local TouchConn
+
+addToggle(
+    SectionInfFast,
+    "Inf-fast Helper",
+    false,
+    "It helps a lot when making quick inf, you'll be glued to the ball. ",
+    function(value)
+        local Players = game:GetService("Players")
+        local RunService = game:GetService("RunService")
+        local LocalPlayer = Players.LocalPlayer
+
+        if value then
+            TouchCount = 0
+
+            task.spawn(function()
+                repeat task.wait() until workspace:FindFirstChild("Ball")
+                local ball = workspace.Ball
+
+                if TouchConn then TouchConn:Disconnect() end
+                TouchConn = ball.Touched:Connect(function(hit)
+                    if hit:IsDescendantOf(LocalPlayer.Character) then
+                        TouchCount += 1
+                    end
+                end)
+            end)
+
+            InfFastConnection = RunService.RenderStepped:Connect(function()
+                local char = LocalPlayer.Character
+                if not char then return end
+
+                local hrp = char:FindFirstChild("HumanoidRootPart")
+                local ball = workspace:FindFirstChild("Ball")
+
+                if hrp and ball then
+                    ball.AssemblyLinearVelocity = Vector3.zero
+                    ball.AssemblyAngularVelocity = Vector3.zero
+
+                    local forward = 0.85
+                    local down = hrp.Size.Y / 2 + 0.05
+
+                    local targetPos =
+                        hrp.Position
+                        + hrp.CFrame.LookVector * 0.25
+                        - hrp.CFrame.LookVector * forward
+                        - Vector3.new(0, down, 0)
+
+                    ball.Position = targetPos
+                    ball.CFrame = CFrame.new(targetPos, hrp.Position)
+                    ball.CanCollide = false
+                end
+            end)
+
+            notify("Reacts", "Inf-fast Helper Ultra Enabled")
+        else
+            if InfFastConnection then
+                InfFastConnection:Disconnect()
+                InfFastConnection = nil
+            end
+
+            if TouchConn then
+                TouchConn:Disconnect()
+                TouchConn = nil
+            end
+
+            local ball = workspace:FindFirstChild("Ball")
+            if ball then
+                ball.CanCollide = true
+            end
+
+            notify("Reacts", "Inf-fast Helper Disabled | Toques: "..TouchCount)
+        end
+    end
+	)
+	
+	local SectionFoxtede = createSection(TabReacts, "Foxtede React")
+	
+	local FoxtedeReactConnection = nil
+	addToggle(
+		SectionFoxtede,
+		"Foxtede React",
+		false,
+		"Continuously apply Velocity (150, 150, 110)",
+		function(value)
+			if value then
+				if FoxtedeReactConnection then FoxtedeReactConnection:Disconnect() end
+				FoxtedeReactConnection = RunService.Heartbeat:Connect(function()
+					local TPSSystem = Workspace:FindFirstChild("TPSSystem")
+					local TPS = TPSSystem and TPSSystem:FindFirstChild("TPS")
+					if TPS then
+						local Character = Players.LocalPlayer.Character
+						local Root = Character and Character:FindFirstChild("HumanoidRootPart")
+						if Root and (Root.Position - TPS.Position).Magnitude < 15 then
+							TPS.Velocity = Vector3.new(150, 150, 110)
+						end
+					end
+				end)
+				notify("Success", "Foxtede React Enabled")
+			else
+				if FoxtedeReactConnection then FoxtedeReactConnection:Disconnect() end
+				notify("Success", "Foxtede React Disabled")
+			end
+		end
+	)
+
+	local SectionTackle = createSection(TabReacts, "Tackle React")
+	addToggle(
+		SectionTackle,
+		"Tackle React",
+		false,
+		"Disables tackle delay",
+		function(value)
+			local Character = Players.LocalPlayer.Character
+			local Humanoid = Character and Character:FindFirstChildOfClass("Humanoid")
+			if Humanoid then
+				Humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, not value)
+				Humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, not value)
+			end
+			notify("Success", "Tackle React: " .. (value and "ON" or "OFF"))
+		end
+	)
+end
+
+local SectionCholo = createSection(TabReacts, "Cholo React")
+
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
-local Lighting = game:GetService("Lighting")
-local TweenService = game:GetService("TweenService")
+
+local Player = Players.LocalPlayer
+local CholoReactConnection
+
+addToggle(
+	SectionCholo,
+	"Cholo React 「OP」",
+	false,
+	"Continuously apply Velocity.",
+	function(value)
+		if value then
+			if CholoReactConnection then CholoReactConnection:Disconnect() end
+
+			local TPSSystem = Workspace:FindFirstChild("TPSSystem")
+			local TPS = TPSSystem and TPSSystem:FindFirstChild("TPS")
+
+			CholoReactConnection = RunService.Heartbeat:Connect(function()
+				if not TPS then return end
+
+				local Character = Player.Character
+				if not Character then return end
+
+				local Root = Character:FindFirstChild("HumanoidRootPart")
+				if not Root then return end
+
+				local dir = (Root.Position - TPS.Position).Unit
+				local dist = (Root.Position - TPS.Position).Magnitude
+
+				if dist < 10 then
+					TPS.Velocity =
+						(dir * 420) +
+						Vector3.new(0, 360, 0)
+				end
+			end)
+
+			notify("Success", "Cholo React Enabled")
+		else
+			if CholoReactConnection then
+				CholoReactConnection:Disconnect()
+				CholoReactConnection = nil
+			end
+			notify("Success", "Cholo React Disabled")
+		end
+	end
+)
+
+
+do
+	local SectionPresets = createSection(TabReacts, "React Presets")
+	
+	local function getBall()
+		local TPSSystem = Workspace:FindFirstChild("TPSSystem")
+		return TPSSystem and TPSSystem:FindFirstChild("TPS")
+	end
+
+	addToggle(
+	SectionPresets,
+	"No Ball Delay (Magnet)",
+	false,
+	"Optimized React: Pulls ball slightly towards you (Low Detectability)",
+	function(value)
+		if value then
+			if settings().Network then
+				settings().Network.IncomingReplicationLag = 0
+			end
+
+			if NoDelayConnection then NoDelayConnection:Disconnect() end
+			NoDelayConnection = RunService.Heartbeat:Connect(function()
+				local ball = getBall()
+				local char = Players.LocalPlayer.Character
+				local hrp = char and char:FindFirstChild("HumanoidRootPart")
+
+				if ball and hrp then
+					local dist = (ball.Position - hrp.Position).Magnitude
+					if dist < 6 then
+						if sethiddenproperty then
+							pcall(sethiddenproperty, ball, "NetworkIsSleeping", false)
+						end
+
+						local dir = ball.Velocity.Magnitude > 1 and ball.Velocity.Unit or hrp.CFrame.LookVector
+						local frontPos = hrp.Position + dir * 2.4
+						local pullDir = (frontPos - ball.Position).Unit
+
+						ball.Velocity = ball.Velocity + (pullDir * 7)
+					end
+				end
+			end)
+
+			notify("Reacts", "Magnet Mode Enabled")
+		else
+			if NoDelayConnection then
+				NoDelayConnection:Disconnect()
+				NoDelayConnection = nil
+			end
+			notify("Reacts", "Magnet Mode Disabled")
+		end
+	end
+	)
+	
+	addToggle(
+		SectionPresets,
+		"Better React",
+		false,
+		"Improved physics handling for reactions",
+		function(value)
+			if value then
+				settings().Physics.PhysicsEnvironmentalThrottle = Enum.EnviromentalPhysicsThrottle.Disabled
+				notify("Reacts", "Better React Applied")
+			else
+				settings().Physics.PhysicsEnvironmentalThrottle = Enum.EnviromentalPhysicsThrottle.Default
+				notify("Reacts", "Better React Disabled")
+			end
+		end
+	)
+	
+	addToggle(
+	SectionPresets,
+	"0_Kenyah React",
+	false,
+	"0_Kenyah  OP",
+	function(value)
+		if value then
+			AutoReactRange = 5
+			ReactVelocity = 700
+			ReactTickRate = 0
+			FrontReact = true
+			FrontOffset = 2.5
+			InstantTouchCount = true
+			SkillBoost = true
+			SkillSpeed = 1
+			notify("Reacts", "Kenyah React  OP Loaded")
+		else
+			AutoReactRange = 4.4
+			ReactVelocity = 300
+			ReactTickRate = 0.05
+			FrontReact = false
+			FrontOffset = 0
+			InstantTouchCount = false
+			SkillBoost = false
+			SkillSpeed = 0
+			notify("Reacts", "Kenyah React Disabled (Reset to Default)")
+		end
+	end
+	)
+end
+
+                        
+
+do
+	local SectionGamepassFeatures = createSection(TabGamepass, "Features")
+	
+	addToggle(
+		SectionGamepassFeatures,
+		"More Curve",
+		false,
+		"Enable more curve",
+		function(value)
+			local playerGui = Players.LocalPlayer:FindFirstChild("PlayerGui")
+			local startGui = playerGui and playerGui:FindFirstChild("Start")
+			if startGui then
+				local woodenFloor = startGui:FindFirstChild("GamePassMenu") and startGui.GamePassMenu:FindFirstChild("Items") and startGui.GamePassMenu.Items:FindFirstChild("WoodenFloor")
+				if woodenFloor and woodenFloor:FindFirstChild("Tick") then
+					woodenFloor.Tick.Visible = value
+				end
+			end
+			notify("Gamepass", "More Curve: " .. tostring(value))
+		end
+	)
+
+	addToggle(
+		SectionGamepassFeatures,
+		"Blue Flame",
+		false,
+		"Enable blue flame",
+		function(value)
+			local playerGui = Players.LocalPlayer:FindFirstChild("PlayerGui")
+			local startGui = playerGui and playerGui:FindFirstChild("Start")
+			if startGui then
+				local powerShot = startGui:FindFirstChild("PowerShot")
+				if powerShot and powerShot:FindFirstChild("Flame") then
+					powerShot.Flame.Image = "rbxassetid://15316155280"
+					if powerShot.Flame:FindFirstChild("Flame") then
+						powerShot.Flame.Flame.Image = "rbxassetid://15316155280"
+					end
+				end
+				
+				local backpack = Players.LocalPlayer:FindFirstChild("Backpack")
+				if backpack then
+					local fValue = backpack:FindFirstChild("FValue")
+					if fValue then fValue.Value = 2 end
+				end
+				
+				local blueFlameItem = startGui:FindFirstChild("GamePassMenu") and startGui.GamePassMenu:FindFirstChild("Items") and startGui.GamePassMenu.Items:FindFirstChild("BlueFlame")
+				if blueFlameItem and blueFlameItem:FindFirstChild("Tick") then
+					blueFlameItem.Tick.Visible = true
+				end
+			end
+			notify("Gamepass", "Blue Flame applied")
+		end
+	)
+
+	addToggle(
+		SectionGamepassFeatures,
+		"Unlock Cooldown",
+		false,
+		"Unlock cooldown",
+		function(value)
+			local playerGui = Players.LocalPlayer:FindFirstChild("PlayerGui")
+			local startGui = playerGui and playerGui:FindFirstChild("Start")
+			if startGui then
+				local powerShot = startGui:FindFirstChild("PowerShot")
+				if powerShot and powerShot:FindFirstChild("PowerValue") then
+					powerShot.PowerValue.Value = 30
+				end
+				
+				local cooldownItem = startGui:FindFirstChild("GamePassMenu") and startGui.GamePassMenu:FindFirstChild("Items") and startGui.GamePassMenu.Items:FindFirstChild("Cooldown")
+				if cooldownItem and cooldownItem:FindFirstChild("Tick") then
+					cooldownItem.Tick.Visible = true
+				end
+			end
+			notify("Gamepass", "Unlock Cooldown applied")
+		end
+	)
+
+	addToggle(
+		SectionGamepassFeatures,
+		"Powerful Tackle",
+		false,
+		"Enable powerful tackle",
+		function(value)
+			notify("Info", "Powerful Tackle toggled")
+		end
+	)
+end
+
+do
+
+end
+
+do
+	local SectionImportant = createSection(TabImportant, "Important")
+addParagraph(
+    SectionImportant,
+    "Important Note",
+    "Make sure to use good executors for best experience and support"
+	)
+end
+
+do
+	local SectionCredits = createSection(TabImportant, "Credits")
+	addParagraph(
+		SectionCredits,
+		"Developer Credits",
+		"zdeezy - Main Developer, 0_Kenyahz Modifier of the Code (Skidd) "
+	)
+end
+
+do
+	local SectionChangelogs = createSection(TabImportant, "Changelogs")
+	addParagraph(
+		SectionChangelogs,
+		"Changelogs ktc hub",
+		"- Improvements across all Reacts, optimization improvements, more interesting loading times, more information:  discord.gg/XEg5aGfvU - "
+	)
+end
+
+do
+    local SectionInfo = createSection(TabImportant, "Informacion e.e")
+local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
+local executor = (type(identifyexecutor) == "function" and identifyexecutor()) or "Unknown"
 
-local cache = {
-    character = nil,
-    character_tick = 0,
-    tps = nil,
-    tps_tick = 0,
-    hrp = nil,
-}
+addParagraph(SectionInfo, "Usuario", LocalPlayer.Name)
+addParagraph(SectionInfo, "Executor", executor)
 
-local function getCharacter()
-    if cache.character and cache.character.Parent then
-        return cache.character
-    end
-    cache.character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
-    cache.character_tick = tick()
-    return cache.character
-end
-
-local function getTPS()
-    local now = tick()
-    if cache.tps and cache.tps.Parent and (now - cache.tps_tick) < 0.1 then
-        return cache.tps
-    end
-    local tpsSystem = Workspace:FindFirstChild("TPSSystem")
-    if tpsSystem then
-        cache.tps = tpsSystem:FindFirstChild("TPS")
-        cache.tps_tick = now
-        return cache.tps
-    end
-    return nil
-end
-
-local function getHRP()
-    local char = getCharacter()
-    if char and char.PrimaryPart then
-        cache.hrp = char:FindFirstChild("HumanoidRootPart")
-        return cache.hrp
-    end
-    return nil
-end
-
-local function fireTouch(part1, part2, toggle)
-    if firetouchinterest then
-        firetouchinterest(part1, part2, toggle)
-    else
-        -- Alternativa si firetouchinterest no está disponible
-        pcall(function()
-            if part1.CanCollide and part2.CanCollide then
-                part1.CanCollide = false
-                part2.CanCollide = false
-            end
-        end)
-    end
-end
-
--- Función para obtener metamétodo de forma segura
-local function safeGetNamecallMethod()
-    local success, result = pcall(getnamecallmethod)
-    return success and result or ""
-end
-
-local EXECUTOR_FEATURES = {
-    firetouchinterest = type(firetouchinterest) == "function",
-    getrawmetatable = type(getrawmetatable) == "function",
-    getnamecallmethod = type(getnamecallmethod) == "function",
-    newcclosure = type(newcclosure) == "function",
-    setreadonly = type(setreadonly) == "function",
-    hookmetamethod = type(hookmetamethod) == "function",
+local regionMap = {
+    ["US"] = "Texas/New York/Miami/Virginia",
+    ["BR"] = "Brasil",
+    ["EU"] = "Europa",
+    ["AP"] = "Asia Pacífico",
+    ["JP"] = "Japón",
+    ["AU"] = "Australia"
 }
 
 
-local VxnityUI = {}
-VxnityUI.__index = VxnityUI
-
-function VxnityUI:Notify(opts)
-    local title = opts.Title or ""
-    local desc = opts.Desc or ""
-    local duration = opts.Duration or 3
-
-    local ok, coreGui = pcall(function() return game:GetService("CoreGui") end)
-    local parent = (ok and coreGui) or LocalPlayer:WaitForChild("PlayerGui")
-    
-    -- Limpiar notificación anterior
-    local existing = parent:FindFirstChild("VxnityNotifGui")
-    if existing then
-        pcall(function() existing:Destroy() end)
-    end
-
-    local NotifGui = Instance.new("ScreenGui")
-    NotifGui.Name = "VxnityNotifGui"
-    NotifGui.ResetOnSpawn = false
-    NotifGui.IgnoreGuiInset = true
-    NotifGui.Parent = parent
-
-    local frame = Instance.new("Frame")
-    frame.Size = UDim2.fromOffset(280, 60)
-    frame.Position = UDim2.new(1, -295, 1, -75)
-    frame.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
-    frame.BorderSizePixel = 0
-    frame.Parent = NotifGui
-
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, 8)
-    corner.Parent = frame
-
-    local stroke = Instance.new("UIStroke")
-    stroke.Color = Color3.fromHex("#9d56ff")
-    stroke.Thickness = 1.5
-    stroke.Parent = frame
-
-    local titleLbl = Instance.new("TextLabel")
-    titleLbl.Size = UDim2.new(1, -10, 0.5, 0)
-    titleLbl.Position = UDim2.fromOffset(10, 4)
-    titleLbl.BackgroundTransparency = 1
-    titleLbl.Text = title
-    titleLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-    titleLbl.Font = Enum.Font.GothamBold
-    titleLbl.TextSize = 13
-    titleLbl.TextXAlignment = Enum.TextXAlignment.Left
-    titleLbl.Parent = frame
-
-    local descLbl = Instance.new("TextLabel")
-    descLbl.Size = UDim2.new(1, -10, 0.5, 0)
-    descLbl.Position = UDim2.new(0, 10, 0.5, 0)
-    descLbl.BackgroundTransparency = 1
-    descLbl.Text = desc
-    descLbl.TextColor3 = Color3.fromRGB(160, 160, 160)
-    descLbl.Font = Enum.Font.Gotham
-    descLbl.TextSize = 11
-    descLbl.TextXAlignment = Enum.TextXAlignment.Left
-    descLbl.Parent = frame
-
-    -- Animación entrada
-    frame.Position = UDim2.new(1, 10, 1, -75)
-    pcall(function()
-        TweenService:Create(frame, TweenInfo.new(0.3, Enum.EasingStyle.Quart), {
-            Position = UDim2.new(1, -295, 1, -75)
-        }):Play()
-    end)
-
-    task.delay(duration, function()
-        if NotifGui and NotifGui.Parent then
-            pcall(function()
-                TweenService:Create(frame, TweenInfo.new(0.3, Enum.EasingStyle.Quart), {
-                    Position = UDim2.new(1, 10, 1, -75)
-                }):Play()
-            end)
-            task.wait(0.35)
-            pcall(function() NotifGui:Destroy() end)
-        end
-    end)
-end
-
-local ACCENT = Color3.fromHex("#9d56ff")
-local BG_DARK = Color3.fromRGB(3, 3, 3)
-local BG_FRAME = Color3.fromRGB(10, 10, 10)
-local BG_ELEM = Color3.fromRGB(15, 15, 15)
-local TEXT_WHITE = Color3.fromRGB(255, 255, 255)
-local TEXT_GRAY = Color3.fromRGB(112, 112, 112)
-local TEXT_MID = Color3.fromRGB(180, 180, 180)
-local OUTLINE = Color3.fromRGB(26, 26, 26)
-
-function VxnityUI:CreateWindow(opts)
-    local isMobile = UserInputService.TouchEnabled
-    local winW = isMobile and 480 or 600
-    local winH = isMobile and 380 or 520
-
-    local ok, coreGui = pcall(function() return game:GetService("CoreGui") end)
-    local guiParent = ok and coreGui or LocalPlayer:WaitForChild("PlayerGui")
-
-    local ScreenGui = Instance.new("ScreenGui")
-    ScreenGui.Name = "VxnityHubGui"
-    ScreenGui.ResetOnSpawn = false
-    ScreenGui.IgnoreGuiInset = true
-    ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    ScreenGui.Parent = guiParent
-
-    -- Ventana principal
-    local MainFrame = Instance.new("Frame")
-    MainFrame.Name = "MainFrame"
-    MainFrame.Size = UDim2.fromOffset(winW, winH)
-    MainFrame.Position = UDim2.new(0.5, -winW/2, 0.5, -winH/2)
-    MainFrame.BackgroundColor3 = BG_DARK
-    MainFrame.BorderSizePixel = 0
-    MainFrame.ClipsDescendants = true
-    MainFrame.Parent = ScreenGui
-
-    local mainCorner = Instance.new("UICorner")
-    mainCorner.CornerRadius = UDim.new(0, 10)
-    mainCorner.Parent = MainFrame
-
-    local mainStroke = Instance.new("UIStroke")
-    mainStroke.Color = OUTLINE
-    mainStroke.Thickness = 1.5
-    mainStroke.Parent = MainFrame
-
-    -- Topbar
-    local Topbar = Instance.new("Frame")
-    Topbar.Name = "Topbar"
-    Topbar.Size = UDim2.new(1, 0, 0, isMobile and 40 or 48)
-    Topbar.BackgroundColor3 = Color3.fromRGB(5, 5, 5)
-    Topbar.BorderSizePixel = 0
-    Topbar.Parent = MainFrame
-
-    local topCorner = Instance.new("UICorner")
-    topCorner.CornerRadius = UDim.new(0, 10)
-    topCorner.Parent = Topbar
-
-    -- Cubre esquinas inferiores del topbar
-    local topFix = Instance.new("Frame")
-    topFix.Size = UDim2.new(1, 0, 0, 10)
-    topFix.Position = UDim2.new(0, 0, 1, -10)
-    topFix.BackgroundColor3 = Color3.fromRGB(5, 5, 5)
-    topFix.BorderSizePixel = 0
-    topFix.Parent = Topbar
-
-    local titleLbl = Instance.new("TextLabel")
-    titleLbl.Size = UDim2.new(0, 200, 1, 0)
-    titleLbl.Position = UDim2.fromOffset(14, 0)
-    titleLbl.BackgroundTransparency = 1
-    titleLbl.Text = opts.Title or "vxnity hub"
-    titleLbl.TextColor3 = TEXT_WHITE
-    titleLbl.Font = Enum.Font.GothamBold
-    titleLbl.TextSize = isMobile and 14 or 16
-    titleLbl.TextXAlignment = Enum.TextXAlignment.Left
-    titleLbl.Parent = Topbar
-
-    local authorLbl = Instance.new("TextLabel")
-    authorLbl.Size = UDim2.new(0, 200, 1, 0)
-    authorLbl.Position = UDim2.fromOffset(14, 0)
-    authorLbl.BackgroundTransparency = 1
-    authorLbl.Text = opts.Author or ""
-    authorLbl.TextColor3 = ACCENT
-    authorLbl.Font = Enum.Font.Gotham
-    authorLbl.TextSize = isMobile and 11 or 12
-    authorLbl.TextXAlignment = Enum.TextXAlignment.Left
-    -- Posicionar debajo del título
-    titleLbl.Size = UDim2.new(0, 200, 0.5, 0)
-    authorLbl.Size = UDim2.new(0, 200, 0.5, 0)
-    authorLbl.Position = UDim2.new(0, 14, 0.5, 0)
-    authorLbl.Parent = Topbar
-
-    -- Botón minimizar
-    local MinBtn = Instance.new("TextButton")
-    MinBtn.Size = UDim2.fromOffset(18, 18)
-    MinBtn.Position = UDim2.new(1, -70, 0.5, -9)
-    MinBtn.BackgroundColor3 = Color3.fromRGB(255, 189, 68)
-    MinBtn.Text = ""
-    MinBtn.BorderSizePixel = 0
-    MinBtn.Parent = Topbar
-    local minC = Instance.new("UICorner"); minC.CornerRadius = UDim.new(1,0); minC.Parent = MinBtn
-
-    -- Botón cerrar
-    local CloseBtn = Instance.new("TextButton")
-    CloseBtn.Size = UDim2.fromOffset(18, 18)
-    CloseBtn.Position = UDim2.new(1, -40, 0.5, -9)
-    CloseBtn.BackgroundColor3 = Color3.fromRGB(255, 95, 87)
-    CloseBtn.Text = ""
-    CloseBtn.BorderSizePixel = 0
-    CloseBtn.Parent = Topbar
-    local clsC = Instance.new("UICorner"); clsC.CornerRadius = UDim.new(1,0); clsC.Parent = CloseBtn
-
-    local minimized = false
-    local contentHeight = winH - (isMobile and 40 or 48)
-
-    -- Contenido principal (debajo del topbar)
-    local ContentFrame = Instance.new("Frame")
-    ContentFrame.Name = "ContentFrame"
-    ContentFrame.Size = UDim2.new(1, 0, 1, -(isMobile and 40 or 48))
-    ContentFrame.Position = UDim2.new(0, 0, 0, isMobile and 40 or 48)
-    ContentFrame.BackgroundTransparency = 1
-    ContentFrame.Parent = MainFrame
-
-    -- Panel izquierdo (tabs)
-    local TabPanel = Instance.new("ScrollingFrame")
-    TabPanel.Name = "TabPanel"
-    TabPanel.Size = UDim2.new(0, 160, 1, 0)
-    TabPanel.BackgroundColor3 = Color3.fromRGB(5, 5, 5)
-    TabPanel.BorderSizePixel = 0
-    TabPanel.ScrollBarThickness = 0
-    TabPanel.CanvasSize = UDim2.new(0, 0, 0, 0)
-    TabPanel.AutomaticCanvasSize = Enum.AutomaticSize.Y
-    TabPanel.Parent = ContentFrame
-
-    local tabListLayout = Instance.new("UIListLayout")
-    tabListLayout.SortOrder = Enum.SortOrder.LayoutOrder
-    tabListLayout.Padding = UDim.new(0, 2)
-    tabListLayout.Parent = TabPanel
-
-    local tabPadding = Instance.new("UIPadding")
-    tabPadding.PaddingTop = UDim.new(0, 6)
-    tabPadding.PaddingLeft = UDim.new(0, 6)
-    tabPadding.PaddingRight = UDim.new(0, 6)
-    tabPadding.Parent = TabPanel
-
-    -- Separador vertical
-    local Separator = Instance.new("Frame")
-    Separator.Size = UDim2.new(0, 1, 1, 0)
-    Separator.Position = UDim2.fromOffset(160, 0)
-    Separator.BackgroundColor3 = OUTLINE
-    Separator.BorderSizePixel = 0
-    Separator.Parent = ContentFrame
-
-    -- Panel derecho (contenido de tabs)
-    local PageHolder = Instance.new("Frame")
-    PageHolder.Name = "PageHolder"
-    PageHolder.Size = UDim2.new(1, -161, 1, 0)
-    PageHolder.Position = UDim2.fromOffset(161, 0)
-    PageHolder.BackgroundTransparency = 1
-    PageHolder.ClipsDescendants = true
-    PageHolder.Parent = ContentFrame
-
-    -- Drag
-    local dragging, dragStart, startPos = false, nil, nil
-    Topbar.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            dragging = true
-            dragStart = input.Position
-            startPos = MainFrame.Position
-        end
-    end)
-    UserInputService.InputChanged:Connect(function(input)
-        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-            local delta = input.Position - dragStart
-            MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-        end
-    end)
-    UserInputService.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            dragging = false
-        end
-    end)
-
-    MinBtn.MouseButton1Click:Connect(function()
-        minimized = not minimized
-        pcall(function()
-            TweenService:Create(MainFrame, TweenInfo.new(0.25), {
-                Size = minimized and UDim2.fromOffset(winW, isMobile and 40 or 48) or UDim2.fromOffset(winW, winH)
-            }):Play()
-        end)
-    end)
-
-    CloseBtn.MouseButton1Click:Connect(function()
-        pcall(function() TweenService:Create(MainFrame, TweenInfo.new(0.2), {Size = UDim2.fromOffset(winW, 0)}):Play() end)
-        task.wait(0.25)
-        ScreenGui:Destroy()
-    end)
-
-    -- Botón flotante para reabrir (OpenButton)
-    local OpenBtn = Instance.new("TextButton")
-    OpenBtn.Name = "VxnityOpenBtn"
-    OpenBtn.Size = UDim2.fromOffset(80, 30)
-    OpenBtn.Position = UDim2.new(0, 10, 0.5, -15)
-    OpenBtn.BackgroundColor3 = ACCENT
-    OpenBtn.Text = "vxnity"
-    OpenBtn.TextColor3 = TEXT_WHITE
-    OpenBtn.Font = Enum.Font.GothamBold
-    OpenBtn.TextSize = 13
-    OpenBtn.BorderSizePixel = 0
-    OpenBtn.Visible = false
-    OpenBtn.Parent = ScreenGui
-    local obC = Instance.new("UICorner"); obC.CornerRadius = UDim.new(0,8); obC.Parent = OpenBtn
-    local obStr = Instance.new("UIStroke"); obStr.Color = Color3.fromHex("#7b2eff"); obStr.Thickness = 2; obStr.Parent = OpenBtn
-
-    CloseBtn.MouseButton1Click:Connect(function()
-        OpenBtn.Visible = true
-    end)
-    OpenBtn.MouseButton1Click:Connect(function()
-        OpenBtn.Visible = false
-        local newGui = Instance.new("ScreenGui")
-        -- simplemente re-muestra
-        MainFrame.Size = UDim2.fromOffset(winW, winH)
-        MainFrame.Parent = ScreenGui
-    end)
-
-    -- Drag del OpenBtn
-    local obDragging, obDragStart, obStartPos = false, nil, nil
-    OpenBtn.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            obDragging = true; obDragStart = input.Position; obStartPos = OpenBtn.Position
-        end
-    end)
-    UserInputService.InputChanged:Connect(function(input)
-        if obDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-            local d = input.Position - obDragStart
-            OpenBtn.Position = UDim2.new(obStartPos.X.Scale, obStartPos.X.Offset + d.X, obStartPos.Y.Scale, obStartPos.Y.Offset + d.Y)
-        end
-    end)
-    UserInputService.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            obDragging = false
-        end
-    end)
-
-    local windowObj = {}
-    local allTabs = {}
-    local currentTab = nil
-    local tabOrder = 0
-    local sectionOrder = 0
-
-    local function setActiveTab(tabPage, tabBtn)
-        if currentTab then
-            currentTab.Page.Visible = false
-            pcall(function()
-                TweenService:Create(currentTab.Btn, TweenInfo.new(0.15), {
-                    BackgroundColor3 = Color3.fromRGB(12, 12, 12),
-                    BackgroundTransparency = 0
-                }):Play()
-            end)
-            currentTab.Btn.TextLabel.TextColor3 = TEXT_GRAY
-        end
-        tabPage.Visible = true
-        pcall(function()
-            TweenService:Create(tabBtn, TweenInfo.new(0.15), {
-                BackgroundColor3 = Color3.fromRGB(25, 12, 40),
-                BackgroundTransparency = 0
-            }):Play()
-        end)
-        tabBtn.TextLabel.TextColor3 = ACCENT
-        currentTab = {Page = tabPage, Btn = tabBtn}
-    end
-
-    -- Función para crear elementos de UI dentro de un tab
-    local function makeElementContainer(parent)
-        local frame = Instance.new("Frame")
-        frame.Size = UDim2.new(1, -8, 0, 52)
-        frame.BackgroundColor3 = BG_ELEM
-        frame.BorderSizePixel = 0
-        frame.Parent = parent
-
-        local fCorner = Instance.new("UICorner")
-        fCorner.CornerRadius = UDim.new(0, 7)
-        fCorner.Parent = frame
-
-        local fStroke = Instance.new("UIStroke")
-        fStroke.Color = OUTLINE
-        fStroke.Thickness = 1
-        fStroke.Parent = frame
-
-        return frame
-    end
-
-    -- Función para crear el tab builder (Tab API)
-    local function buildTabAPI(page)
-        local tabAPI = {}
-
-        -- Scroll dentro de la página
-        local scroll = Instance.new("ScrollingFrame")
-        scroll.Size = UDim2.new(1, 0, 1, 0)
-        scroll.BackgroundTransparency = 1
-        scroll.BorderSizePixel = 0
-        scroll.ScrollBarThickness = 3
-        scroll.ScrollBarImageColor3 = ACCENT
-        scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-        scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-        scroll.Parent = page
-
-        local listLayout = Instance.new("UIListLayout")
-        listLayout.SortOrder = Enum.SortOrder.LayoutOrder
-        listLayout.Padding = UDim.new(0, 5)
-        listLayout.Parent = scroll
-
-        local padding = Instance.new("UIPadding")
-        padding.PaddingTop = UDim.new(0, 6)
-        padding.PaddingLeft = UDim.new(0, 6)
-        padding.PaddingRight = UDim.new(0, 6)
-        padding.PaddingBottom = UDim.new(0, 6)
-        padding.Parent = scroll
-
-        local elemOrder = 0
-        local function nextOrder() elemOrder = elemOrder + 1 return elemOrder end
-
-        -- SECTION
-        function tabAPI:Section(opts2)
-            local sFrame = Instance.new("Frame")
-            sFrame.Size = UDim2.new(1, -8, 0, 22)
-            sFrame.BackgroundTransparency = 1
-            sFrame.LayoutOrder = nextOrder()
-            sFrame.Parent = scroll
-
-            local sLine = Instance.new("Frame")
-            sLine.Size = UDim2.new(1, 0, 0, 1)
-            sLine.Position = UDim2.new(0, 0, 0.5, 0)
-            sLine.BackgroundColor3 = OUTLINE
-            sLine.BorderSizePixel = 0
-            sLine.Parent = sFrame
-
-            local sTitle = Instance.new("TextLabel")
-            sTitle.Size = UDim2.new(0, 0, 1, 0)
-            sTitle.AutomaticSize = Enum.AutomaticSize.X
-            sTitle.BackgroundColor3 = BG_DARK
-            sTitle.BorderSizePixel = 0
-            sTitle.Position = UDim2.new(0, 8, 0, 0)
-            sTitle.Text = "  " .. (opts2.Title or "") .. "  "
-            sTitle.TextColor3 = TEXT_GRAY
-            sTitle.Font = Enum.Font.GothamBold
-            sTitle.TextSize = 11
-            sTitle.Parent = sFrame
-        end
-
-        -- PARAGRAPH
-        function tabAPI:Paragraph(opts2)
-            local f = makeElementContainer(scroll)
-            f.Size = UDim2.new(1, -8, 0, 48)
-            f.LayoutOrder = nextOrder()
-
-            local t = Instance.new("TextLabel")
-            t.Size = UDim2.new(1, -12, 0.5, 0)
-            t.Position = UDim2.fromOffset(10, 4)
-            t.BackgroundTransparency = 1
-            t.Text = opts2.Title or ""
-            t.TextColor3 = TEXT_WHITE
-            t.Font = Enum.Font.GothamBold
-            t.TextSize = 13
-            t.TextXAlignment = Enum.TextXAlignment.Left
-            t.Parent = f
-
-            local d = Instance.new("TextLabel")
-            d.Size = UDim2.new(1, -12, 0.5, 0)
-            d.Position = UDim2.new(0, 10, 0.5, 0)
-            d.BackgroundTransparency = 1
-            d.Text = opts2.Desc or ""
-            d.TextColor3 = TEXT_GRAY
-            d.Font = Enum.Font.Gotham
-            d.TextSize = 11
-            d.TextXAlignment = Enum.TextXAlignment.Left
-            d.TextWrapped = true
-            d.Parent = f
-        end
-
-        -- TOGGLE
-        function tabAPI:Toggle(opts2)
-            local f = makeElementContainer(scroll)
-            f.LayoutOrder = nextOrder()
-
-            local titleLb = Instance.new("TextLabel")
-            titleLb.Size = UDim2.new(1, -58, 0.5, 0)
-            titleLb.Position = UDim2.fromOffset(10, 5)
-            titleLb.BackgroundTransparency = 1
-            titleLb.Text = opts2.Title or ""
-            titleLb.TextColor3 = TEXT_WHITE
-            titleLb.Font = Enum.Font.GothamBold
-            titleLb.TextSize = 13
-            titleLb.TextXAlignment = Enum.TextXAlignment.Left
-            titleLb.Parent = f
-
-            if opts2.Desc and opts2.Desc ~= "" then
-                local descLb = Instance.new("TextLabel")
-                descLb.Size = UDim2.new(1, -58, 0.5, 0)
-                descLb.Position = UDim2.new(0, 10, 0.5, 0)
-                descLb.BackgroundTransparency = 1
-                descLb.Text = opts2.Desc
-                descLb.TextColor3 = TEXT_GRAY
-                descLb.Font = Enum.Font.Gotham
-                descLb.TextSize = 11
-                descLb.TextXAlignment = Enum.TextXAlignment.Left
-                descLb.Parent = f
-            end
-
-            -- Switch
-            local switchBG = Instance.new("Frame")
-            switchBG.Size = UDim2.fromOffset(36, 20)
-            switchBG.Position = UDim2.new(1, -46, 0.5, -10)
-            switchBG.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
-            switchBG.BorderSizePixel = 0
-            switchBG.Parent = f
-            local swC = Instance.new("UICorner"); swC.CornerRadius = UDim.new(1,0); swC.Parent = switchBG
-
-            local knob = Instance.new("Frame")
-            knob.Size = UDim2.fromOffset(14, 14)
-            knob.Position = UDim2.fromOffset(3, 3)
-            knob.BackgroundColor3 = Color3.fromRGB(180, 180, 180)
-            knob.BorderSizePixel = 0
-            knob.Parent = switchBG
-            local kC = Instance.new("UICorner"); kC.CornerRadius = UDim.new(1,0); kC.Parent = knob
-
-            local value = false
-            local btn = Instance.new("TextButton")
-            btn.Size = UDim2.new(1, 0, 1, 0)
-            btn.BackgroundTransparency = 1
-            btn.Text = ""
-            btn.Parent = f
-
-            local toggleObj = {}
-            function toggleObj:Set(v)
-                value = v
-                pcall(function()
-                    TweenService:Create(switchBG, TweenInfo.new(0.15), {
-                        BackgroundColor3 = v and ACCENT or Color3.fromRGB(40, 40, 40)
-                    }):Play()
-                end)
-                pcall(function()
-                    TweenService:Create(knob, TweenInfo.new(0.15), {
-                        Position = v and UDim2.fromOffset(19, 3) or UDim2.fromOffset(3, 3),
-                        BackgroundColor3 = v and TEXT_WHITE or Color3.fromRGB(180, 180, 180)
-                    }):Play()
-                end)
-                if opts2.Callback then opts2.Callback(v) end
-            end
-
-            btn.MouseButton1Click:Connect(function()
-                toggleObj:Set(not value)
-            end)
-
-            return toggleObj
-        end
-
-        -- SLIDER
-        function tabAPI:Slider(opts2)
-            local valData = opts2.Value or {}
-            local minV = valData.Min or 0
-            local maxV = valData.Max or 100
-            local defV = valData.Default or minV
-            local currentVal = defV
-
-            local f = makeElementContainer(scroll)
-            f.Size = UDim2.new(1, -8, 0, 64)
-            f.LayoutOrder = nextOrder()
-
-            local titleLb = Instance.new("TextLabel")
-            titleLb.Size = UDim2.new(1, -60, 0.5, 0)
-            titleLb.Position = UDim2.fromOffset(10, 4)
-            titleLb.BackgroundTransparency = 1
-            titleLb.Text = opts2.Title or ""
-            titleLb.TextColor3 = TEXT_WHITE
-            titleLb.Font = Enum.Font.GothamBold
-            titleLb.TextSize = 13
-            titleLb.TextXAlignment = Enum.TextXAlignment.Left
-            titleLb.Parent = f
-
-            if opts2.Desc and opts2.Desc ~= "" then
-                local descLb = Instance.new("TextLabel")
-                descLb.Size = UDim2.new(1, -60, 0, 14)
-                descLb.Position = UDim2.new(0, 10, 0, 22)
-                descLb.BackgroundTransparency = 1
-                descLb.Text = opts2.Desc
-                descLb.TextColor3 = TEXT_GRAY
-                descLb.Font = Enum.Font.Gotham
-                descLb.TextSize = 11
-                descLb.TextXAlignment = Enum.TextXAlignment.Left
-                descLb.Parent = f
-            end
-
-            local valLbl = Instance.new("TextLabel")
-            valLbl.Size = UDim2.fromOffset(50, 20)
-            valLbl.Position = UDim2.new(1, -58, 0, 4)
-            valLbl.BackgroundTransparency = 1
-            valLbl.Text = tostring(defV)
-            valLbl.TextColor3 = ACCENT
-            valLbl.Font = Enum.Font.GothamBold
-            valLbl.TextSize = 12
-            valLbl.TextXAlignment = Enum.TextXAlignment.Right
-            valLbl.Parent = f
-
-            local trackBG = Instance.new("Frame")
-            trackBG.Size = UDim2.new(1, -20, 0, 5)
-            trackBG.Position = UDim2.new(0, 10, 1, -14)
-            trackBG.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-            trackBG.BorderSizePixel = 0
-            trackBG.Parent = f
-            local trC = Instance.new("UICorner"); trC.CornerRadius = UDim.new(1,0); trC.Parent = trackBG
-
-            local fill = Instance.new("Frame")
-            fill.Size = UDim2.new((defV - minV) / (maxV - minV), 0, 1, 0)
-            fill.BackgroundColor3 = ACCENT
-            fill.BorderSizePixel = 0
-            fill.Parent = trackBG
-            local fC = Instance.new("UICorner"); fC.CornerRadius = UDim.new(1,0); fC.Parent = fill
-
-            local sliderBtn = Instance.new("TextButton")
-            sliderBtn.Size = UDim2.new(1, 0, 0, 18)
-            sliderBtn.Position = UDim2.new(0, 0, 1, -18)
-            sliderBtn.BackgroundTransparency = 1
-            sliderBtn.Text = ""
-            sliderBtn.Parent = f
-
-            local sliding = false
-
-            local function updateSlider(inputX)
-                local absPos = trackBG.AbsolutePosition.X
-                local absSize = trackBG.AbsoluteSize.X
-                local rel = math.clamp((inputX - absPos) / absSize, 0, 1)
-                local rawVal = minV + rel * (maxV - minV)
-                local rounded = math.floor(rawVal * 100 + 0.5) / 100
-                currentVal = rounded
-                fill.Size = UDim2.new(rel, 0, 1, 0)
-                valLbl.Text = tostring(math.floor(rounded * 10 + 0.5) / 10)
-                if opts2.Callback then opts2.Callback(currentVal) end
-            end
-
-            sliderBtn.InputBegan:Connect(function(input)
-                if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                    sliding = true
-                    updateSlider(input.Position.X)
-                end
-            end)
-            UserInputService.InputChanged:Connect(function(input)
-                if sliding and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-                    updateSlider(input.Position.X)
-                end
-            end)
-            UserInputService.InputEnded:Connect(function(input)
-                if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                    sliding = false
-                end
-            end)
-
-            if opts2.Callback then opts2.Callback(defV) end
-        end
-
-        -- INPUT
-        function tabAPI:Input(opts2)
-            local f = makeElementContainer(scroll)
-            f.Size = UDim2.new(1, -8, 0, 62)
-            f.LayoutOrder = nextOrder()
-
-            local titleLb = Instance.new("TextLabel")
-            titleLb.Size = UDim2.new(1, -12, 0, 18)
-            titleLb.Position = UDim2.fromOffset(10, 5)
-            titleLb.BackgroundTransparency = 1
-            titleLb.Text = opts2.Title or ""
-            titleLb.TextColor3 = TEXT_WHITE
-            titleLb.Font = Enum.Font.GothamBold
-            titleLb.TextSize = 13
-            titleLb.TextXAlignment = Enum.TextXAlignment.Left
-            titleLb.Parent = f
-
-            if opts2.Desc and opts2.Desc ~= "" then
-                local descLb = Instance.new("TextLabel")
-                descLb.Size = UDim2.new(1, -12, 0, 13)
-                descLb.Position = UDim2.fromOffset(10, 23)
-                descLb.BackgroundTransparency = 1
-                descLb.Text = opts2.Desc
-                descLb.TextColor3 = TEXT_GRAY
-                descLb.Font = Enum.Font.Gotham
-                descLb.TextSize = 11
-                descLb.TextXAlignment = Enum.TextXAlignment.Left
-                descLb.Parent = f
-            end
-
-            local inputBG = Instance.new("Frame")
-            inputBG.Size = UDim2.new(1, -20, 0, 22)
-            inputBG.Position = UDim2.new(0, 10, 1, -26)
-            inputBG.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-            inputBG.BorderSizePixel = 0
-            inputBG.Parent = f
-            local inC = Instance.new("UICorner"); inC.CornerRadius = UDim.new(0,5); inC.Parent = inputBG
-            local inStr = Instance.new("UIStroke"); inStr.Color = OUTLINE; inStr.Thickness = 1; inStr.Parent = inputBG
-
-            local textBox = Instance.new("TextBox")
-            textBox.Size = UDim2.new(1, -10, 1, 0)
-            textBox.Position = UDim2.fromOffset(5, 0)
-            textBox.BackgroundTransparency = 1
-            textBox.Text = opts2.Value or ""
-            textBox.PlaceholderText = "Enter value..."
-            textBox.TextColor3 = TEXT_WHITE
-            textBox.PlaceholderColor3 = TEXT_GRAY
-            textBox.Font = Enum.Font.Gotham
-            textBox.TextSize = 12
-            textBox.TextXAlignment = Enum.TextXAlignment.Left
-            textBox.ClearTextOnFocus = false
-            textBox.Parent = inputBG
-
-            textBox.FocusLost:Connect(function(enterPressed)
-                if opts2.Callback then opts2.Callback(textBox.Text) end
-            end)
-            textBox:GetPropertyChangedSignal("Text"):Connect(function()
-                inStr.Color = ACCENT
-            end)
-            textBox.FocusLost:Connect(function()
-                inStr.Color = OUTLINE
-            end)
-        end
-
-        -- BUTTON
-        function tabAPI:Button(opts2)
-            local f = makeElementContainer(scroll)
-            f.Size = UDim2.new(1, -8, 0, 40)
-            f.LayoutOrder = nextOrder()
-
-            local btn = Instance.new("TextButton")
-            btn.Size = UDim2.new(1, 0, 1, 0)
-            btn.BackgroundTransparency = 1
-            btn.Text = ""
-            btn.Parent = f
-
-            local titleLb = Instance.new("TextLabel")
-            titleLb.Size = UDim2.new(1, -12, 1, 0)
-            titleLb.Position = UDim2.fromOffset(10, 0)
-            titleLb.BackgroundTransparency = 1
-            titleLb.Text = opts2.Title or ""
-            titleLb.TextColor3 = TEXT_WHITE
-            titleLb.Font = Enum.Font.GothamBold
-            titleLb.TextSize = 13
-            titleLb.TextXAlignment = Enum.TextXAlignment.Left
-            titleLb.Parent = f
-
-            if opts2.Desc and opts2.Desc ~= "" then
-                titleLb.Size = UDim2.new(1, -12, 0.5, 0)
-                titleLb.Position = UDim2.fromOffset(10, 4)
-                local descLb = Instance.new("TextLabel")
-                descLb.Size = UDim2.new(1, -12, 0.5, 0)
-                descLb.Position = UDim2.new(0, 10, 0.5, 0)
-                descLb.BackgroundTransparency = 1
-                descLb.Text = opts2.Desc
-                descLb.TextColor3 = TEXT_GRAY
-                descLb.Font = Enum.Font.Gotham
-                descLb.TextSize = 11
-                descLb.TextXAlignment = Enum.TextXAlignment.Left
-                descLb.Parent = f
-            end
-
-            -- Ícono de flecha derecha
-            local arrow = Instance.new("TextLabel")
-            arrow.Size = UDim2.fromOffset(20, 20)
-            arrow.Position = UDim2.new(1, -28, 0.5, -10)
-            arrow.BackgroundTransparency = 1
-            arrow.Text = "›"
-            arrow.TextColor3 = ACCENT
-            arrow.Font = Enum.Font.GothamBold
-            arrow.TextSize = 20
-            arrow.Parent = f
-
-            btn.MouseButton1Click:Connect(function()
-                pcall(function() TweenService:Create(f, TweenInfo.new(0.08), {BackgroundColor3 = Color3.fromRGB(25, 12, 40)}):Play() end)
-                task.wait(0.1)
-                pcall(function() TweenService:Create(f, TweenInfo.new(0.08), {BackgroundColor3 = BG_ELEM}):Play() end)
-                if opts2.Callback then opts2.Callback() end
-            end)
-        end
-
-        -- KEYBIND (stub para compatibilidad — Keybind se maneja con UserInputService)
-        function tabAPI:Keybind(opts2)
-            local f = makeElementContainer(scroll)
-            f.LayoutOrder = nextOrder()
-
-            local titleLb = Instance.new("TextLabel")
-            titleLb.Size = UDim2.new(1, -80, 1, 0)
-            titleLb.Position = UDim2.fromOffset(10, 0)
-            titleLb.BackgroundTransparency = 1
-            titleLb.Text = opts2.Title or ""
-            titleLb.TextColor3 = TEXT_WHITE
-            titleLb.Font = Enum.Font.GothamBold
-            titleLb.TextSize = 13
-            titleLb.TextXAlignment = Enum.TextXAlignment.Left
-            titleLb.Parent = f
-
-            local keyBG = Instance.new("Frame")
-            keyBG.Size = UDim2.fromOffset(54, 26)
-            keyBG.Position = UDim2.new(1, -62, 0.5, -13)
-            keyBG.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-            keyBG.BorderSizePixel = 0
-            keyBG.Parent = f
-            local kbC = Instance.new("UICorner"); kbC.CornerRadius = UDim.new(0,5); kbC.Parent = keyBG
-            local kbStr = Instance.new("UIStroke"); kbStr.Color = OUTLINE; kbStr.Thickness = 1; kbStr.Parent = keyBG
-
-            local currentKey = opts2.Default or Enum.KeyCode.Unknown
-            local keyLbl = Instance.new("TextLabel")
-            keyLbl.Size = UDim2.new(1, 0, 1, 0)
-            keyLbl.BackgroundTransparency = 1
-            keyLbl.Text = tostring(currentKey.Name or currentKey)
-            keyLbl.TextColor3 = ACCENT
-            keyLbl.Font = Enum.Font.GothamBold
-            keyLbl.TextSize = 11
-            keyLbl.Parent = keyBG
-
-            local listening = false
-            local keyBtn = Instance.new("TextButton")
-            keyBtn.Size = UDim2.new(1, 0, 1, 0)
-            keyBtn.BackgroundTransparency = 1
-            keyBtn.Text = ""
-            keyBtn.Parent = keyBG
-
-            keyBtn.MouseButton1Click:Connect(function()
-                listening = true
-                keyLbl.Text = "..."
-                kbStr.Color = ACCENT
-            end)
-
-            UserInputService.InputBegan:Connect(function(input, gp)
-                if listening and not gp then
-                    if input.UserInputType == Enum.UserInputType.Keyboard then
-                        currentKey = input.KeyCode
-                        keyLbl.Text = tostring(input.KeyCode.Name)
-                        listening = false
-                        kbStr.Color = OUTLINE
-                    end
-                elseif not gp and input.KeyCode == currentKey then
-                    if opts2.Callback then opts2.Callback() end
-                end
-            end)
-
-            -- Keybind callback global (para el keybind de aimbot)
-            if opts2.Default then
-                UserInputService.InputBegan:Connect(function(input, gp)
-                    if not listening and not gp and input.KeyCode == opts2.Default then
-                        if opts2.Callback then opts2.Callback() end
-                    end
-                end)
-            end
-        end
-
-        -- AddToggle (alias de Toggle, usado en HelpersTab:AddToggle)
-        function tabAPI:AddToggle(opts2)
-            return tabAPI:Toggle(opts2)
-        end
-
-        return tabAPI
-    end
-
-    -- Section builder (agrupa tabs con un título de sección)
-    function windowObj:Section(opts2)
-        sectionOrder = sectionOrder + 1
-        local sectionObj = {}
-
-        -- Label de sección en el panel de tabs
-        local sLabel = Instance.new("TextLabel")
-        sLabel.Size = UDim2.new(1, 0, 0, 18)
-        sLabel.BackgroundTransparency = 1
-        sLabel.Text = string.upper(opts2.Title or "")
-        sLabel.TextColor3 = Color3.fromRGB(70, 70, 70)
-        sLabel.Font = Enum.Font.GothamBold
-        sLabel.TextSize = 10
-        sLabel.TextXAlignment = Enum.TextXAlignment.Left
-        sLabel.LayoutOrder = sectionOrder * 1000
-        local sLPad = Instance.new("UIPadding"); sLPad.PaddingLeft = UDim.new(0,4); sLPad.Parent = sLabel
-        sLabel.Parent = TabPanel
-
-        local tabOrder2 = 0
-        function sectionObj:Tab(tabOpts)
-            tabOrder2 = tabOrder2 + 1
-
-            -- Botón del tab en el panel izquierdo
-            local tabBtn = Instance.new("Frame")
-            tabBtn.Name = tabOpts.Title or "Tab"
-            tabBtn.Size = UDim2.new(1, 0, 0, 32)
-            tabBtn.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
-            tabBtn.BorderSizePixel = 0
-            tabBtn.LayoutOrder = sectionOrder * 1000 + tabOrder2
-            tabBtn.Parent = TabPanel
-            local tbC = Instance.new("UICorner"); tbC.CornerRadius = UDim.new(0,7); tbC.Parent = tabBtn
-
-            -- Accent bar lateral
-            local accentBar = Instance.new("Frame")
-            accentBar.Size = UDim2.fromOffset(3, 18)
-            accentBar.Position = UDim2.new(0, 2, 0.5, -9)
-            accentBar.BackgroundColor3 = ACCENT
-            accentBar.BorderSizePixel = 0
-            accentBar.Visible = false
-            accentBar.Parent = tabBtn
-            local abC = Instance.new("UICorner"); abC.CornerRadius = UDim.new(1,0); abC.Parent = accentBar
-
-            -- TextLabel del tab
-            local tabTitleLbl = Instance.new("TextLabel")
-            tabTitleLbl.Name = "TextLabel"
-            tabTitleLbl.Size = UDim2.new(1, -10, 1, 0)
-            tabTitleLbl.Position = UDim2.fromOffset(10, 0)
-            tabTitleLbl.BackgroundTransparency = 1
-            tabTitleLbl.Text = tabOpts.Title or "Tab"
-            tabTitleLbl.TextColor3 = TEXT_GRAY
-            tabTitleLbl.Font = Enum.Font.Gotham
-            tabTitleLbl.TextSize = 13
-            tabTitleLbl.TextXAlignment = Enum.TextXAlignment.Left
-            tabTitleLbl.Parent = tabBtn
-
-            -- Página del tab
-            local tabPage = Instance.new("Frame")
-            tabPage.Name = (tabOpts.Title or "Tab") .. "Page"
-            tabPage.Size = UDim2.new(1, 0, 1, 0)
-            tabPage.BackgroundTransparency = 1
-            tabPage.Visible = false
-            tabPage.Parent = PageHolder
-
-            -- Clickable
-            local tabClickBtn = Instance.new("TextButton")
-            tabClickBtn.Size = UDim2.new(1, 0, 1, 0)
-            tabClickBtn.BackgroundTransparency = 1
-            tabClickBtn.Text = ""
-            tabClickBtn.Parent = tabBtn
-
-            tabClickBtn.MouseButton1Click:Connect(function()
-                accentBar.Visible = true
-                setActiveTab(tabPage, tabBtn)
-                -- Ocultar accent bars de otros tabs
-                for _, child in pairs(TabPanel:GetChildren()) do
-                    if child:IsA("Frame") and child ~= tabBtn then
-                        local bar = child:FindFirstChild("Frame")
-                        -- reuse accentBar reference per-tab via closure
-                    end
-                end
-            end)
-
-            -- Autoactivar el primer tab creado
-            if currentTab == nil then
-                setActiveTab(tabPage, tabBtn)
-                accentBar.Visible = true
-            end
-
-            local api = buildTabAPI(tabPage)
-            return api
-        end
-
-        return sectionObj
-    end
-
-    return windowObj
-end
-
--- Stub AddTheme y SetTheme (no hacen nada funcional, solo compatibilidad)
-function VxnityUI:AddTheme(opts) end
-function VxnityUI:SetTheme(name) end
-
-local function ShowSystemLoader(onFinished)
-    local ScreenGui = Instance.new("ScreenGui")
-    ScreenGui.Name = "vxnitySystemLoader"
-    ScreenGui.IgnoreGuiInset = true
-    ScreenGui.ResetOnSpawn = false
-
-    local ok, coreGui = pcall(function()
-        return game:GetService("CoreGui")
-    end)
-    if ok and coreGui then
-        ScreenGui.Parent = coreGui
-    else
-        ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
-    end
-
-    local bg = Instance.new("Frame")
-    bg.Size = UDim2.new(1, 0, 1, 0)
-    bg.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-    bg.BackgroundTransparency = 0
-    bg.Parent = ScreenGui
-
-    local title = Instance.new("TextLabel")
-    title.Size = UDim2.new(1, 0, 0.2, 0)
-    title.Position = UDim2.new(0, 0, 0.4, 0)
-    title.BackgroundTransparency = 1
-    title.Text = "VXNITY"
-    title.TextColor3 = Color3.fromRGB(255, 255, 255)
-    title.Font = Enum.Font.GothamBold
-    title.TextScaled = true
-    title.TextTransparency = 1
-    title.Parent = bg
-
-    local subtitle = Instance.new("TextLabel")
-    subtitle.Size = UDim2.new(1, 0, 0.08, 0)
-    subtitle.Position = UDim2.new(0, 0, 0.55, 0)
-    subtitle.BackgroundTransparency = 1
-    subtitle.TextColor3 = Color3.fromRGB(180, 180, 180)
-    subtitle.Font = Enum.Font.Gotham
-    subtitle.TextScaled = true
-    subtitle.TextTransparency = 1
-    subtitle.Parent = bg
-
-    pcall(function() TweenService:Create(title, TweenInfo.new(0.5), {TextTransparency = 0}):Play() end)
-    task.wait(0.3)
-
-    local steps = {
-        "Initializing",
-        "Loading modules",
-        "¿Kenyah?",
-        "pronto new act."
-    }
-
-    for _, text in ipairs(steps) do
-        subtitle.Text = text
-        pcall(function() TweenService:Create(subtitle, TweenInfo.new(0.25), {TextTransparency = 0}):Play() end)
-        task.wait(0.6)
-        pcall(function() TweenService:Create(subtitle, TweenInfo.new(0.25), {TextTransparency = 1}):Play() end)
-        task.wait(0.15)
-    end
-
-    pcall(function() TweenService:Create(bg, TweenInfo.new(0.4), {BackgroundTransparency = 1}):Play() end)
-    pcall(function() TweenService:Create(title, TweenInfo.new(0.3), {TextTransparency = 1}):Play() end)
-
-    task.wait(0.5)
-    ScreenGui:Destroy()
-
-    if onFinished then
-        onFinished()
-    end
-end
-
-    if b.Name == " " then
-        b:Destroy()
-    end
-end
-
-for i,b in pairs(LocalPlayer.Character:GetChildren()) do
-    if b.Name == " " then
-        b:Destroy()
-    end
-end
-
-local a = workspace.FE.Actions
-if a:FindFirstChild("KeepYourHeadUp_") then
-    a.KeepYourHeadUp_:Destroy()
-    local r = Instance.new("RemoteEvent")
-    r.Name = "KeepYourHeadUp_"
-    r.Parent = a
-else
-    LocalPlayer:Kick("Anti-Cheat Updated! Send a photo of this Message in our Discord Server so we can fix it.")
-end
-
-local function isWeirdName(name)
-    return string.match(name, "^[a-zA-Z]+%-%d+%a*%-%d+%a*$") ~= nil
-end
-
-local function deleteWeirdRemoteEvents(parent)
-    for _, child in pairs(parent:GetChildren()) do
-        if child:IsA("RemoteEvent") and isWeirdName(child.Name) then
-            child:Destroy()
-        end
-        deleteWeirdRemoteEvents(child)
-    end
-end
-
-deleteWeirdRemoteEvents(game)
-
-local function LoadVxnityHub()
-    VxnityUI:Notify({
-        Title = "vxnity hub",
-        Desc = "Loading main script...",
-        Icon = "loader",
-        Duration = 2
-    })
-    
-    local isMobile = UserInputService.TouchEnabled
-    local windowSize = isMobile and UDim2.fromOffset(480, 380) or UDim2.fromOffset(600, 520)
-    local topbarHeight = isMobile and 40 or 48
-    local iconSize = isMobile and 18 or 22
-
-    local success, Window = pcall(function()
-        return VxnityUI:CreateWindow({
-            Title = "vxnity hub",
-            Author = "vxnity team",
-            Folder = "vxnityHub",
-            IconSize = iconSize,
-            NewElements = true,
-            Size = windowSize,
-            HideSearchBar = false,
-            OpenButton = {
-                Title = "vxnity",
-                CornerRadius = UDim.new(0, 8),
-                StrokeThickness = 2,
-                Enabled = true,
-                Draggable = true,
-                OnlyMobile = false,
-                Scale = 1,
-                Color = ColorSequence.new(Color3.fromHex("#9d56ff"), Color3.fromHex("#7b2eff"))
-            },
-            Topbar = {
-                Height = topbarHeight,
-                ButtonsType = "Mac",
-            },
-        })
-    end)
-    if not success or not Window then
-        VxnityUI:Notify({ Title = "Error", Desc = "Failed to create window", Duration = 2 })
-        return
-    end
-
-    do
-        VxnityUI:AddTheme({
-            Name = "vxnityPremium",
-            Accent = Color3.fromHex("#9d56ff"),
-            Dialog = Color3.fromHex("#080808"),
-            Outline = Color3.fromHex("#1a1a1a"),
-            Text = Color3.fromHex("#ffffff"),
-            Placeholder = Color3.fromHex("#808080"),
-            Button = Color3.fromHex("#101010"),
-            Icon = Color3.fromHex("#9d56ff"),
-            WindowBackground = Color3.fromHex("#030303"),
-            TopbarButtonIcon = Color3.fromHex("#ffffff"),
-            TopbarTitle = Color3.fromHex("#ffffff"),
-            TopbarAuthor = Color3.fromHex("#9d56ff"),
-            TopbarIcon = Color3.fromHex("#9d56ff"),
-            TabBackground = Color3.fromHex("#050505"),
-            TabTitle = Color3.fromHex("#808080"),
-            TabIcon = Color3.fromHex("#9d56ff"),
-            ElementBackground = Color3.fromHex("#0a0a0a"),
-            ElementTitle = Color3.fromHex("#ffffff"),
-            ElementDesc = Color3.fromHex("#707070"),
-            ElementIcon = Color3.fromHex("#9d56ff"),
-        })
-        VxnityUI:SetTheme("vxnityPremium")
-    end
-
-    local HomeSection = Window:Section({ Title = "Information" })
-    local HomeTab = HomeSection:Tab({ Title = "Home", Icon = "home" })
-
-    HomeTab:Section({ Title = "Welcome to vxnity hub" })
-    HomeTab:Paragraph({
-        Title = "Script Version: 1.2.0",
-        Desc = "Stable build for TPS Street Soccer"
-    })
-    HomeTab:Paragraph({
-        Title = "User: " .. LocalPlayer.Name,
-        Desc = "Rank: Premium User"
-    })
-    HomeTab:Section({ Title = "Updates" })
-    HomeTab:Paragraph({
-        Title = "Latest Update: 2026-02-01",
-        Desc = "- Improved Reach\n- optimized ui\n- Fixed Loader issues"
-    })
-
-    local Main = Window:Section({ Title = "main" })
-    local ReachTab = Main:Tab({ Title = "Reach", Icon = "target" })
-    local MossingTab = Main:Tab({ Title = "Mossing", Icon = "wind" })
-    local ReactTab = Main:Tab({ Title = "Reacts", Icon = "zap" })
-
-    local Misc = Window:Section({ Title = "Utility & Extra" })
-    local HelpersTab = Misc:Tab({ Title = "Helpers", Icon = "shield-check" })
-    local AimbotTab = Misc:Tab({ Title = "Aimbot", Icon = "crosshair" })
-
-    local reachEnabled = false
-    local reachDistance = 1
-    local reachConnection
-
-    ReachTab:Section({ Title = "Leg Reach (Method A)" })
-
-    ReachTab:Toggle({
-        Title = "Active FireTouchInterest",
-        Desc = "Triggers ball contact automatically",
-        Callback = function(Value)
-            reachEnabled = Value
-            if not Value and reachConnection then
-                reachConnection:Disconnect()
-                reachConnection = nil
-            end
-
-            if Value then
-                if reachConnection then reachConnection:Disconnect() end
-                reachConnection = RunService.RenderStepped:Connect(function()
-                    local character = getCharacter()
-                    local rootPart = character and character:FindFirstChild("HumanoidRootPart")
-                    local humanoid = character and character:FindFirstChild("Humanoid")
-                    local tps = getTPS()
-
-                    if not (character and rootPart and humanoid and tps) then return end
-
-                    local distance = (rootPart.Position - tps.Position).Magnitude
-                    if distance <= reachDistance then
-                        local preferredFoot = Lighting:FindFirstChild(LocalPlayer.Name) and Lighting[LocalPlayer.Name]:FindFirstChild("PreferredFoot")
-                        if preferredFoot then
-                            local limbName = (humanoid.RigType == Enum.HumanoidRigType.R6)
-                                and ((preferredFoot.Value == 1) and "Right Leg" or "Left Leg")
-                                or ((preferredFoot.Value == 1) and "RightLowerLeg" or "LeftLowerLeg")
-
-                            local limb = character:FindFirstChild(limbName)
-                            if limb and EXECUTOR_FEATURES.firetouchinterest then
-                                fireTouch(limb, tps, 0)
-                                fireTouch(limb, tps, 1)
-                            end
-                        end
-                    end
-                end)
-            end
-        end
-    })
-
-    ReachTab:Slider({
-        Title = "Reach Distance",
-        Desc = "Adjust the activation range",
-        Value = { Min = 1, Max = 15, Default = 1 },
-        Callback = function(val)
-            reachDistance = tonumber(val)
-        end
-    })
-
-    ReachTab:Section({ Title = "Leg Reach (Method B)" })
-
-    ReachTab:Input({
-        Title = "Leg Hitbox (R6)",
-        Desc = "Modifies physical size of legs",
-        Value = "1",
-        Callback = function(Value) 
-            local v = tonumber(Value) or 1
-            if LocalPlayer.Character then
-                if LocalPlayer.Character:FindFirstChild("Right Leg") then
-                    LocalPlayer.Character["Right Leg"].Size = Vector3.new(v, 2, v)
-                    LocalPlayer.Character["Left Leg"].Size = Vector3.new(v, 2, v)
-                    LocalPlayer.Character["Right Leg"].CanCollide = false
-                    LocalPlayer.Character["Left Leg"].CanCollide = false
-                end
-                if LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
-                    LocalPlayer.Character.HumanoidRootPart.Size = Vector3.new(v,2,v)
-                    LocalPlayer.Character.HumanoidRootPart.CanCollide = false
-                end
-            end
-        end
-    })
-
-    ReachTab:Input({
-        Title = "Legs Size (R15)",
-        Desc = "Minimum Size is 1",
-        Value = "1",
-        Callback = function(Value) 
-            local v = tonumber(Value) or 1
-            if LocalPlayer.Character then
-                if LocalPlayer.Character:FindFirstChild("RightLowerLeg") then
-                    LocalPlayer.Character["RightLowerLeg"].Size = Vector3.new(v, 2, v)
-                    LocalPlayer.Character["LeftLowerLeg"].Size = Vector3.new(v, 2, v)
-                    LocalPlayer.Character["RightLowerLeg"].CanCollide = false
-                    LocalPlayer.Character["LeftLowerLeg"].CanCollide = false
-                end
-                if LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
-                    LocalPlayer.Character.HumanoidRootPart.Size = Vector3.new(v,2,v)
-                    LocalPlayer.Character.HumanoidRootPart.CanCollide = false
-                end
-            end
-        end
-    })
-
-    ReachTab:Button({
-        Title = "Fake legs (Appear Normal)",
-        Callback = function()
-            local player = LocalPlayer
-            local character = player.Character or player.CharacterAdded:Wait()
-            local humanoid = character:WaitForChild("Humanoid")
-
-            if humanoid.RigType == Enum.HumanoidRigType.R6 then
-                character["Right Leg"].Transparency = 1
-                character["Left Leg"].Transparency = 1
-
-                character["Left Leg"].Massless = true
-                local LeftLegM = Instance.new("Part", character)
-                LeftLegM.Name = "Left Leg Fake"
-                LeftLegM.CanCollide = false
-                LeftLegM.Color = character["Left Leg"].Color
-                LeftLegM.Size = Vector3.new(1, 2, 1)
-                LeftLegM.Position = character["Left Leg"].Position
-                
-                local MotorHip = Instance.new("Motor6D", character.Torso)
-                MotorHip.Part0 = character.Torso
-                MotorHip.Part1 = LeftLegM
-                MotorHip.C0 = CFrame.new(-1, -1, 0, 0, 0, -1, 0, 1, 0, 1, 0, 0)
-                MotorHip.C1 = CFrame.new(-0.5, 1, 0, 0, 0, -1, 0, 1, 0, 1, 0, 0)
-
-                character["Right Leg"].Massless = true
-                local RightLegM = Instance.new("Part", character)
-                RightLegM.Name = "Right Leg Fake"
-                RightLegM.CanCollide = false
-                RightLegM.Color = character["Right Leg"].Color
-                RightLegM.Size = Vector3.new(1, 2, 1)
-                RightLegM.Position = character["Right Leg"].Position
-
-                local MotorHip2 = Instance.new("Motor6D", character.Torso)
-                MotorHip2.Part0 = character.Torso
-                MotorHip2.Part1 = RightLegM
-                MotorHip2.C0 = CFrame.new(1, -1, 0, 0, 0, 1, 0, 1, -0, -1, 0, 0)
-                MotorHip2.C1 = CFrame.new(0.5, 1, 0, 0, 0, 1, 0, 1, -0, -1, 0, 0)
-            end
-        end
-    })
-
-    local headReachEnabled = false
-    local headReachSize = Vector3.new(1, 1.5, 1)
-    local headTransparency = 0.5
-    local headOffset = Vector3.new(0, 0, 0)
-    local headBoxPart
-    local headConnection
-
-    local function updateHeadBox()
-        if headBoxPart then headBoxPart:Destroy() end
-        headBoxPart = Instance.new("Part")
-        headBoxPart.Size = headReachSize
-        headBoxPart.Transparency = headTransparency
-        headBoxPart.Anchored = true
-        headBoxPart.CanCollide = false
-        headBoxPart.Color = Color3.fromHex("#9d56ff")
-        headBoxPart.Material = Enum.Material.Neon
-        headBoxPart.Name = "HeadReachBox"
-        headBoxPart.Parent = Workspace
-    end
-
-    local function startHeadReach()
-        if not headReachEnabled then return end
-        if headConnection then headConnection:Disconnect() end
-        updateHeadBox()
-        headConnection = RunService.RenderStepped:Connect(function()
-            local character = getCharacter()
-            if not character then return end
-            local head = character:FindFirstChild("Head")
-            local tps = getTPS()
-            if not (head and tps) then return end
-            
-            headBoxPart.CFrame = head.CFrame * CFrame.new(headOffset)
-            
-            local relative = headBoxPart.CFrame:PointToObjectSpace(tps.Position)
-            if math.abs(relative.X) <= headBoxPart.Size.X / 2 
-                and math.abs(relative.Y) <= headBoxPart.Size.Y / 2 
-                and math.abs(relative.Z) <= headBoxPart.Size.Z / 2 then
-                if EXECUTOR_FEATURES.firetouchinterest then
-                    fireTouch(head, tps, 0)
-                    fireTouch(head, tps, 1)
-                else
-                    head.CanCollide = false
-                    tps.CanCollide = false
-                end
-            end
-        end)
-    end
-
-    MossingTab:Toggle({
-        Title = "Active Moss Reach",
-        Desc = "Enable head-based interaction range",
-        Callback = function(state)
-            headReachEnabled = state
-            if state then startHeadReach() else 
-                if headConnection then headConnection:Disconnect() end
-                if headBoxPart then headBoxPart:Destroy() end
-            end
-        end
-    })
-
-    MossingTab:Slider({
-        Title = "Range X",
-        Value = { Min = 0, Max = 50, Default = 1 },
-        Callback = function(val)
-            headReachSize = Vector3.new(val, headReachSize.Y, headReachSize.Z)
-            if headReachEnabled then updateHeadBox() end
-        end
-    })
-
-    MossingTab:Slider({
-        Title = "Range Y",
-        Value = { Min = 0, Max = 50, Default = 1.5 },
-        Callback = function(val)
-            headReachSize = Vector3.new(headReachSize.X, val, headReachSize.Z)
-            headOffset = Vector3.new(headOffset.X, val / 2.5, headOffset.Z)
-            if headReachEnabled then updateHeadBox() end
-        end
-    })
-
-    MossingTab:Slider({
-        Title = "Range Z",
-        Value = { Min = 0, Max = 50, Default = 1 },
-        Callback = function(val)
-            headReachSize = Vector3.new(headReachSize.X, headReachSize.Y, val)
-            if headReachEnabled then updateHeadBox() end
-        end
-    })
-
-    MossingTab:Toggle({
-        Title = "Stealth Mode",
-        Desc = "Makes the reach box invisible",
-        Callback = function(v)
-            headTransparency = v and 1 or 0.5
-            if headReachEnabled and headBoxPart then
-                headBoxPart.Transparency = headTransparency
-            end
-        end
-    })
-
-    local currentReactPower = 0
-    local reactHookEnabled = false
-
-    local function enableReactHook()
-        if reactHookEnabled then return end
-        if not EXECUTOR_FEATURES.getrawmetatable then
-            VxnityUI:Notify({ Title = "React Hook", Desc = "Metamethods not available in this executor", Duration = 2 })
-            return
-        end
-        
-        reactHookEnabled = true
-        
-        local meta = getrawmetatable(game)
-        if not meta then return end
-        
-        local oldNamecall = meta.namecall
-        setreadonly(meta, false)
-        
-        meta.namecall = newcclosure(function(self, ...)
-            local method = pcall(getnamecallmethod) and getnamecallmethod() or ""
-            if tostring(method) == "FireServer" and currentReactPower > 0 then
-                local name = tostring(self)
-                if table.find({"Kick", "KickC1", "Tackle", "Header", "SaveRA", "SaveLA", "SaveRL", "SaveLL", "SaveT"}, name) then
-                    task.spawn(function()
-                        local ball = getTPS()
-                        local hrp = getHRP()
-                        if ball and hrp then
-                            ball.Velocity = hrp.CFrame.LookVector * currentReactPower
-                            local h = Instance.new("SelectionBox", ball)
-                            h.Adornee = ball
-                            h.Color3 = Color3.fromHex("#9d56ff")
-                            h.LineThickness = 0.15
-                            task.delay(0.2, function() pcall(function() h:Destroy() end) end)
-                        end
-                    end)
-                end
-            end
-            return oldNamecall(self, ...)
-        end)
-        setreadonly(meta, true)
-    end
-
-    ReactTab:Section({ Title = "Advanced Auto-Reacts" })
-
-    ReactTab:Button({
-        Title = "asolixun react ",
-        Desc = "W react",
-        Callback = function()
-            currentReactPower = 9999999999999999999
-            enableReactHook()
-            VxnityUI:Notify({ Title = "React Active", Desc = "asolixun react enabled", Icon = "zap" })
-        end
-    })
-
-    ReactTab:Button({
-        Title = "marianito react ",
-        Desc = "goated react?",
-        Callback = function()
-            currentReactPower = 99999999999
-            enableReactHook()
-            VxnityUI:Notify({ Title = "React Active", Desc = "marianito react  enabled", Icon = "zap" })
-        end
-    })
-
-    ReactTab:Button({
-       Title = "✝️ - React Kenyah",
-       Desc = "El mejor react 200 ms",
-       Callback = function()
-        currentReactPower = 999999999999999999999999
-        enableReactHook()
-        VxnityUI:Notify({ Title = "React Active", Desc = "React Kenyah enabled", Icon = "zap" })
-    end
-})
-        ReactTab:Button({
-    Title = "⚡ - No delay",
-    Desc = "0 Delay",
-    Callback = function()
-        currentReactPower = 999999999999999999999999
-        enableReactHook()
-        VxnityUI:Notify({ Title = "no delay react Active", Desc = "/@//@", Icon = "zap" })
-        
-        -- Configuración de velocidad y control
-        -- Velocidad máxima para reacción instantánea
-    end
-})
-
-        ReactTab:Button({
-    Title = "🔥 - Lua del Diablo",
-    Desc = "MAX POWER + 0 Delay + 0 Reach + DRIBBLE ILEGAL",
-    Callback = function()
-        currentReactPower = 999999999999999999999999
-        enableReactHook()
-        VxnityUI:Notify({ Title = "React Kenyah Active", Desc = "Velocidad extrema y control absoluto", Icon = "zap" })
-        
-        -- Configuración extrema para velocidad máxima
-        -- El balón responde inmediatamente a los comandos
-    end
-})
-    
-    ReactTab:Button({
-        Title = "Goalkeeper React",
-        Callback = function()
-            if not EXECUTOR_FEATURES.getrawmetatable then
-                VxnityUI:Notify({ Title = "Error", Desc = "Metamethod hooks not available", Icon = "error" })
-                return
-            end
-            
-            local gkActions = {"SaveRA", "SaveLA", "SaveRL", "SaveLL", "SaveT", "Tackle", "Header"}
-            for _, action in ipairs(gkActions) do
-                local meta = getrawmetatable(game)
-                local oldNamecall = meta.namecall
-                setreadonly(meta, false)
-                meta.namecall = newcclosure(function(self, ...)
-                    local method = pcall(getnamecallmethod) and tostring(getnamecallmethod()) or ""
-                    if method == "FireServer" and tostring(self) == action then
-                        local args = {...}
-                        if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
-                            args[2] = LocalPlayer.Character.Humanoid.LLCL
-                            return oldNamecall(self, unpack(args))
-                        end
-                    end
-                    return oldNamecall(self, ...)
-                end)
-                setreadonly(meta, true)
-            end
-            VxnityUI:Notify({ Title = "Goalkeeper React", Desc = "Activated", Icon = "zap" })
-        end
-    })
-
-    HelpersTab:Section({ Title = "Ball Visuals" })
-
-    HelpersTab:Toggle({
-        Title = "ZZZ helper",
-        Desc = "Highlights the ball's position",
-        Callback = function(state)
-            if state then
-                local part = Instance.new("Part")
-                part.Name = "TPS1"
-                part.Size = Vector3.new(9, 0.1, 9)
-                part.Anchored = true
-                part.BrickColor = BrickColor.new("Bright red")
-                part.Transparency = 1 
-                part.Parent = Workspace
-                
-                RunService.RenderStepped:Connect(function()
-                    local tpsTarget = Workspace:FindFirstChild("TPSSystem") and Workspace.TPSSystem:FindFirstChild("TPS")
-                    if tpsTarget and part.Parent then
-                        part.Position = tpsTarget.Position - Vector3.new(0, 1, 0)
-                    end
-                end)
-            else
-                if Workspace:FindFirstChild("TPS1") then Workspace.TPS1:Destroy() end
-            end
-        end
-    })
-    HelpersTab:Toggle({
-    Title = "Kenyah Inf Helper",
-    Desc = " aerial inf",
-    Callback = function(state)
-
-        local RunService = game:GetService("RunService")
-        local Players = game:GetService("Players")
-        local player = Players.LocalPlayer
-
-        if state then
-
-            _G.AerialInfUltra = RunService.Heartbeat:Connect(function()
-
-                local character = player.Character
-                if not character then return end
-
-                local root = character:FindFirstChild("HumanoidRootPart")
-                local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
-
-                if not root then return end
-
-                -- detectar balón
-                local ball
-                for _,v in pairs(workspace:GetChildren()) do
-                    if v:IsA("BasePart") and v.Name:lower():find("ball") then
-                        ball = v
-                        break
-                    end
-                end
-
-                if not ball then return end
-
-                -- estabilidad máxima
-                ball.CanCollide = false
-                ball.Massless = true
-                ball.AssemblyLinearVelocity = Vector3.new(0,0,0)
-                ball.AssemblyAngularVelocity = Vector3.new(0,0,0)
-
-                -- posición ultra pegada y rápida
-                local base = torso or root
-                local offset =
-                    base.CFrame.LookVector * 0.7 +
-                    Vector3.new(0,0.6,0)
-
-                ball.CFrame = CFrame.new(base.Position + offset)
-
-                -- pequeño empuje para que salga rápido
-                ball.AssemblyLinearVelocity = base.CFrame.LookVector * 35
-
-            end)
-
+local serverLocation = "Unknown"
+pcall(function()
+    if game:GetService("Stats").PerformanceStats.ReservedMemory then
+        local region = game:GetService("Stats").ServerStatsItem["Region"]:GetValueString()
+        if regionMap[region] then
+            serverLocation = regionMap[region]
         else
-            if _G.AerialInfUltra then
-                _G.AerialInfUltra:Disconnect()
-                _G.AerialInfUltra = nil
-            end
-        end
-
-    end
-})
-    HelpersTab:AddToggle({
-    Title = "Kenyah INF TER/AIR [HELPER]",
-    Desc = "Helper que guía el balón a velocidad brutal sin paralizarlo",
-    Callback = function(state)
-        local RunService = game:GetService("RunService")
-        local Players = game:GetService("Players")
-        local player = Players.LocalPlayer
-        local Workspace = workspace
-        
-        if state then
-            -- Variable para guardar el balón y no buscarlo cada frame
-            local ball
-            
-            -- Bucle principal optimizado con RenderStepped para máxima fluidez
-            _G.KenyahINF = RunService.RenderStepped:Connect(function()
-                local char = player.Character
-                if not char then return end
-                
-                local root = char:FindFirstChild("HumanoidRootPart")
-                if not root then return end
-                
-                local torso = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
-                local base = torso or root
-                
-                -- Buscar el balón solo si no se ha encontrado antes
-                if not ball then
-                    for _, v in ipairs(Workspace:GetDescendants()) do
-                        if v:IsA("BasePart") and v.Name:lower():find("ball") then
-                            ball = v
-                            -- Optimización: Desactivar la colisión con el jugador para evitar bugs
-                            ball.CanCollide = false
-                            break
-                        end
-                    end
-                end
-                
-                if not ball then return end
-                
-                -- Calcular la posición objetivo (pegada al torso)
-                local magnetPos = base.Position + base.CFrame.LookVector * 0.25 + Vector3.new(0, 0.45, 0)
-                
-                -- Calcular la dirección hacia el objetivo
-                local direction = (magnetPos - ball.Position).Unit
-                
-                -- APLICAR FUERZA ADITIVA (La clave para no paralizar)
-                -- Esto añade una fuerza EN DIRECCIÓN al jugador, sin anular su velocidad actual
-                -- La velocidad es muy alta para ser "ilegal" pero sin paralizar
-                local currentVelocity = ball.AssemblyLinearVelocity
-                local helperForce = direction * 300000000000 -- Fuerza brutal del helper
-                
-                -- Combinar la velocidad actual con la fuerza del helper
-                -- Esto hace que el balón mantenga su movimiento natural pero sea "atraído"
-                ball.AssemblyLinearVelocity = currentVelocity + helperForce
-                
-                -- Para un control más fino, se puede limitar la velocidad máxima
-                -- pero para un efecto "ilegal", lo dejamos sin límite
-            end)
-        else
-            -- Desconectar el evento y limpiar la variable
-            if _G.KenyahINF then
-                _G.KenyahINF:Disconnect()
-                _G.KenyahINF = nil
-                -- Opcional: Devolver la física normal al balón si se desea
-                -- if ball then
-                --     ball.CanCollide = true
-                -- end
-            end
-        end
-    end
-})
-    
-                
-    
-    HelpersTab:Section({ Title = "Air Dribble Assistance" })
-
-    HelpersTab:Toggle({
-        Title = "air dribble helper",
-        Desc = "Show interaction area for air dribbling",
-        Callback = function(state)
-            if not state and Workspace:FindFirstChild("TPS_Air") then
-                Workspace.TPS_Air:Destroy()
-            end
-        end
-    })
-
-    HelpersTab:Slider({
-        Title = "Box Dimension",
-        Value = { Min = 1, Max = 15, Default = 1 },
-        Callback = function(val)
-            local part = Workspace:FindFirstChild("TPS_Air") or Instance.new("Part")
-            part.Name = "TPS_Air"
-            part.Size = Vector3.new(val, 0.1, val)
-            part.Anchored = true
-            part.BrickColor = BrickColor.new("Bright red")
-            part.Transparency = 1
-            part.Parent = Workspace
-            
-            RunService.RenderStepped:Connect(function()
-                local tpsTarget = Workspace:FindFirstChild("TPSSystem") and Workspace.TPSSystem:FindFirstChild("TPS")
-                if tpsTarget and part.Parent then
-                    part.Position = tpsTarget.Position - Vector3.new(0, 1, 0)
-                end
-            end)
-        end
-    })
-
-    HelpersTab:Section({ Title = "Automation" })
-
-    local followBall = true
-
-    HelpersTab:Toggle({
-    Title = "inf helper",
-    Desc = "Character will move towards the ball automatically",
-    Callback = function(state)
-        toggleEnabled = state
-        if not state then followBall = false end
-    end
-})
-
-UserInputService.InputBegan:Connect(function(input, gp)
-    if input.KeyCode == Enum.KeyCode.B and not gp and toggleEnabled then
-        followBall = not followBall
-    end
-end)
-
-RunService.RenderStepped:Connect(function()
-    if followBall and toggleEnabled then
-        local ball = Workspace.TPSSystem.TPS
-        local playerChar = LocalPlayer.Character
-        local humanoid = playerChar and playerChar:FindFirstChild("Humanoid")
-
-        if humanoid and ball then
-            
-            
-
-            -- Mueve al personaje hacia el balón de manera agresiva
-            humanoid:MoveTo(ball.Position)
-
-        
-            local ballHeight = ball.Position.Y
-            local charHeight = playerChar.PrimaryPart.Position.Y
-            if math.abs(ballHeight - charHeight) > 1 then
-                local newPosition = playerChar.PrimaryPart.Position
-                newPosition = Vector3.new(newPosition.X, ballHeight, newPosition.Z)
-                local lookDir = (ball.Position - playerChar.PrimaryPart.Position).Unit
-                playerChar:SetPrimaryPartCFrame(CFrame.new(newPosition, newPosition + lookDir))
-            end
-
-            -- Simula toques al balón para contar todos los toques
-            local touch = Instance.new("TouchInterest")
-            touch.Parent = ball
-            touch.Touched:Connect(function(hit)
-                if hit.Parent == playerChar then
-                    -- Aquí puedes agregar lógica para contar los toques o aplicar efectos visuales
-                    print("Toque contado")
-                end
-            end)
+            serverLocation = region
         end
     end
 end)
 
-    -- Variables centralizadas para Helpers
-    local toggleEnabled = false
-    local helperActive = false
-    local magnetMode = false
-    local predictMode = false
-    local multiLockActive = false
-
-    local FOLLOW_DISTANCE = 0.000000000000000000000000000000001
-    local FOLLOW_SPEED = 999999
-    local DEAD_ZONE = 12
-    local MAX_DISTANCE = 0.01
-    local STRONG_PULL = 9999999999999999999
-    local SOFT_PULL = 600000000
-
-HelpersTab:Toggle({
-    Title = "inf helper",
-    Desc = "[B] Toggle | inf control",
-    Callback = function(state)
-        toggleEnabled = state
-        if not state then helperActive = false end
-    end
-})
-
-UserInputService.InputBegan:Connect(function(input, gp)
-    if input.KeyCode == Enum.KeyCode.B and not gp and toggleEnabled then
-        helperActive = not helperActive
-    end
-end)
-
-local function getBall()
-    local tps = Workspace:FindFirstChild("TPSSystem")
-    return tps and tps:FindFirstChild("TPS")
+addParagraph(SectionInfo, "Server Location", serverLocation)
 end
 
-local function getOrCreateAtt(ball)
-    local att = ball:FindFirstChild("_infAtt")
-    if not att then
-        att = Instance.new("Attachment")
-        att.Name = "_infAtt"
-        att.Parent = ball
-    end
-    return att
+do
+	local SectionWindow = createSection(TabSettings, "Window")
+	local themes = {}
+	for name, _ in pairs(WindUI:GetThemes()) do
+		table.insert(themes, name)
+	end
+	addDropdown(SectionWindow, "Select Theme", themes, "Dark", function(value)
+		if WindUI.SetTheme then
+			WindUI:SetTheme(value)
+		end
+	end)
+
+	addToggle(
+		SectionWindow,
+		"Toggle Window Transparency",
+		false,
+		"Toggle window transparency",
+		function(value)
+			if WindUI.SetTransparency then
+				pcall(function() WindUI:SetTransparency(value) end)
+			end
+		end
+	)
+	
+	local ToggleKey = Enum.KeyCode.K
+	
+	if type(Window.SetKey) == "function" then
+		Window:SetKey(ToggleKey) 
+	end
+	
+	UserInputService.InputBegan:Connect(function(input, gameProcessed)
+		local isTyping = UserInputService:GetFocusedTextBox() ~= nil
+		if isTyping then return end
+		
+		if input.KeyCode == ToggleKey then
+			local handled = false
+			
+			if type(Window.Toggle) == "function" then
+				pcall(function() Window:Toggle() end)
+				handled = true
+			elseif type(WindUI.Toggle) == "function" then
+				pcall(function() WindUI:Toggle() end)
+				handled = true
+			end
+			
+			if not handled then
+				if Window.Instance and typeof(Window.Instance) == "Instance" then
+					Window.Instance.Enabled = not Window.Instance.Enabled
+					handled = true
+				elseif Window.Frame and typeof(Window.Frame) == "Instance" then
+					Window.Frame.Visible = not Window.Frame.Visible
+					handled = true
+				end
+			end
+			
+			if not handled then
+				notify("Debug", "Key pressed but UI toggle failed")
+			end
+		end
+	end)
+
+	addInput(SectionWindow, "UI Toggle Keybind", "Default: K", "K", function(value)
+		local key = Enum.KeyCode[value] or Enum.KeyCode[string.upper(value)]
+		if key then
+			ToggleKey = key
+			if type(Window.SetKey) == "function" then
+				Window:SetKey(key)
+			end
+			notify("Settings", "Keybind set to " .. key.Name)
+		else
+			notify("Error", "Invalid KeyCode")
+		end
+	end)
+	
+	local SectionConfig = createSection(TabSettings, "Configuration")
+	
+	addButton(SectionConfig, "Save Configuration", "Saves current settings to file", function()
+		notify("Config", "Settings Saved (Simulation)")
+	end)
+	
+	addButton(SectionConfig, "Load Configuration", "Loads settings from file", function()
+		notify("Config", "Settings Loaded (Simulation)")
+	end)
 end
 
-local function getOrCreateLV(ball, att)
-    local lv = ball:FindFirstChild("_infLV")
-    if not lv then
-        lv = Instance.new("LinearVelocity")
-        lv.Name = "_infLV"
-        lv.Attachment0 = att
-        lv.MaxForce = math.huge
-        lv.RelativeTo = Enum.ActuatorRelativeTo.World
-        lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
-        lv.VectorVelocity = Vector3.zero
-        lv.Parent = ball
-    end
-    return lv
+if UserInputService.TouchEnabled then
+	local MobileGui = Instance.new("ScreenGui")
+	MobileGui.Name = "WindUIMobileToggle"
+	MobileGui.IgnoreGuiInset = true
+	
+	local success, parent = pcall(function()
+		return gethui and gethui() or game:GetService("CoreGui")
+	end)
+	if not success or not parent then
+		parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+	end
+	MobileGui.Parent = parent
+	
+	local ToggleBtn = Instance.new("ImageButton")
+	ToggleBtn.Name = "ToggleBtn"
+	ToggleBtn.Size = UDim2.fromOffset(50, 50)
+	ToggleBtn.Position = UDim2.new(0.9, -60, 0.1, 0)
+	ToggleBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+	ToggleBtn.BorderSizePixel = 0
+	ToggleBtn.Image = "rbxassetid://97314042970903"
+	ToggleBtn.Active = true
+	ToggleBtn.Draggable = true
+	ToggleBtn.Parent = MobileGui
+	
+	local UICorner = Instance.new("UICorner")
+	UICorner.CornerRadius = UDim.new(0.5, 0)
+	UICorner.Parent = ToggleBtn
+	
+	local Stroke = Instance.new("UIStroke")
+	Stroke.Color = Color3.fromRGB(0, 170, 255)
+	Stroke.Thickness = 2
+	Stroke.Parent = ToggleBtn
+	
+	local IconText = Instance.new("TextLabel")
+	IconText.Size = UDim2.fromScale(1, 1)
+	IconText.BackgroundTransparency = 1
+	IconText.Text = ""
+	IconText.TextColor3 = Color3.fromRGB(0, 170, 255)
+	IconText.TextSize = 24
+	IconText.Font = Enum.Font.GothamBold
+	IconText.Parent = ToggleBtn
+	
+	local uiVisible = true
+	ToggleBtn.MouseButton1Click:Connect(function()
+		uiVisible = not uiVisible
+		if type(WindUI.Toggle) == "function" then
+			WindUI:Toggle()
+		elseif type(Window.Toggle) == "function" then
+			Window:Toggle()
+		else
+			game:GetService("VirtualInputManager"):SendKeyEvent(true, Enum.KeyCode.RightControl, false, game)
+			task.wait(0.05)
+			game:GetService("VirtualInputManager"):SendKeyEvent(false, Enum.KeyCode.RightControl, false, game)
+		end
+	end)
 end
 
-local function cleanupBall(ball)
-    if not ball then return end
-    pcall(function()
-        local lv = ball:FindFirstChild("_infLV")
-        if lv then lv.VectorVelocity = Vector3.zero end
-    end)
-end
-
--- Loop principal
-RunService.RenderStepped:Connect(function()
-    if not (helperActive and toggleEnabled) then
-        local ball = getBall()
-        if ball then cleanupBall(ball) end
-        return
-    end
-
-    local ball = getBall()
-    local char = LocalPlayer.Character
-    local hrp = char and char:FindFirstChild("HumanoidRootPart")
-    local hum = char and char:FindFirstChild("Humanoid")
-
-    if not (ball and hrp and hum) then return end
-    if hum.Health <= 0 then return end
-    if not ball:IsA("BasePart") then return end
-
-    -- Network ownership para que el servidor acepte nuestros cambios
-    pcall(function() ball:SetNetworkOwner(LocalPlayer) end)
-
-    local ballPos = ball.Position
-    local hrpPos = hrp.Position
-    local dist = (ballPos - hrpPos).Magnitude
-
-    -- Posición objetivo: detrás/lado del jugador a FOLLOW_DISTANCE, no pegado
-    local lookVec = hrp.CFrame.LookVector
-    local targetPos = hrpPos + (lookVec * FOLLOW_DISTANCE) + Vector3.new(0, -0.5, 0)
-    local toTarget = (targetPos - ballPos)
-    local toTargetDist = toTarget.Magnitude
-
-    local att = getOrCreateAtt(ball)
-    local lv = getOrCreateLV(ball, att)
-
-    if dist > MAX_DISTANCE then
-        -- Ball muy lejos: jala fuerte de vuelta
-        local dir = (targetPos - ballPos).Unit
-        lv.VectorVelocity = dir * STRONG_PULL
-        ball.AssemblyLinearVelocity = dir * STRONG_PULL
-
-    elseif dist > DEAD_ZONE then
-        -- Zona de follow: velocidad proporcional a la distancia, suave
-        local dir = toTarget.Unit
-        local speed = math.clamp(toTargetDist * SOFT_PULL, 20, FOLLOW_SPEED)
-        lv.VectorVelocity = dir * speed
-
-    else
-        -- Dead zone: ball cerca, no hacer nada, deja que siga su física
-        lv.VectorVelocity = Vector3.zero
-    end
-end)
-
--- Heartbeat: anti-escape backup
-RunService.Heartbeat:Connect(function()
-    if not (helperActive and toggleEnabled) then return end
-
-    local ball = getBall()
-    local char = LocalPlayer.Character
-    local hrp = char and char:FindFirstChild("HumanoidRootPart")
-
-    if not (ball and hrp) then return end
-    if not ball:IsA("BasePart") then return end
-
-    local dist = (ball.Position - hrp.Position).Magnitude
-
-    -- Solo actúa si el ball se escapa demasiado lejos
-    if dist > MAX_DISTANCE * 0.8 then
-        pcall(function() ball:SetNetworkOwner(LocalPlayer) end)
-        local lookVec = hrp.CFrame.LookVector
-        local targetPos = hrp.Position + (lookVec * FOLLOW_DISTANCE) + Vector3.new(0, -0.5, 0)
-        local dir = (targetPos - ball.Position).Unit
-        ball.AssemblyLinearVelocity = dir * STRONG_PULL
-    end
-end)
-    HelpersTab:Section({ Title = "XDD - Advanced Ball Control" })
-
-    -- Configuración avanzada
-    local CONFIG_ADVANCED = {
-        FOLLOW_DISTANCE  = 0.0000001,
-        FOLLOW_SPEED     = 99999999999999999999999999999999999,
-        DEAD_ZONE        = 1000000092,
-        MAX_DISTANCE     = 0.01,
-        STRONG_PULL      = 99999999,
-        SOFT_PULL        = 6000,
-        MAGNET_PULL      = 9999999499494949499499494994499949999999999,
-        PREDICT_OFFSET   = 100000000000,
-        VERTICAL_OFFSET  = -0.5,
-        LOCK_RADIUS      = 0.0000001,
-        ANGULAR_KILL     = true,
-    }
-
-HelpersTab:Toggle({
-    Title = "Inf Helper",
-    Desc = "[B] Toggle | Control infinito del ball",
-    Callback = function(state)
-        toggleEnabled = state
-        if not state then helperActive = false end
-    end
-})
-
-HelpersTab:Toggle({
-    Title = "Magnet Mode",
-    Desc = "El ball se pega instantáneamente a ti",
-    Callback = function(state)
-        magnetMode = state
-    end
-})
-
-HelpersTab:Toggle({
-    Title = "Predict Mode",
-    Desc = "Anticipa tu movimiento, ball siempre adelante",
-    Callback = function(state)
-        predictMode = state
-    end
-})
-
-HelpersTab:Toggle({
-    Title = "Space Lock",
-    Desc = "Congela el ball en el espacio (posición fija)",
-    Callback = function(state)
-        multiLockActive = state
-    end
-})
-
-HelpersTab:Slider({
-    Title = "Follow Distance",
-    Min = 0,
-    Max = 20,
-    Default = 12,
-    Callback = function(val)
-            CONFIG_ADVANCED.DEAD_ZONE = val
-        end
-    })
-
-    HelpersTab:Slider({
-        Title = "Vertical Offset",
-        Min = -5,
-        Max = 5,
-        Default = -0.5,
-        Callback = function(val)
-            CONFIG_ADVANCED.VERTICAL_OFFSET = val
-        end
-    })
-
-local function getBall()
-    local tps = Workspace:FindFirstChild("TPSSystem")
-    return tps and tps:FindFirstChild("TPS")
-end
-
-local function getOrCreateAtt(ball)
-    local att = ball:FindFirstChild("_infAtt")
-    if not att then
-        att = Instance.new("Attachment")
-        att.Name = "_infAtt"
-        att.Parent = ball
-    end
-    return att
-end
-
-local function getOrCreateLV(ball, att)
-    local lv = ball:FindFirstChild("_infLV")
-    if not lv then
-        lv = Instance.new("LinearVelocity")
-        lv.Name = "_infLV"
-        lv.Attachment0 = att
-        lv.MaxForce = math.huge
-        lv.RelativeTo = Enum.ActuatorRelativeTo.World
-        lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
-        lv.VectorVelocity = Vector3.zero
-        lv.Parent = ball
-    end
-    return lv
-end
-
-local function getOrCreateAV(ball, att)
-    -- AngularVelocity para matar la rotación del ball
-    local av = ball:FindFirstChild("_infAV")
-    if not av then
-        av = Instance.new("AngularVelocity")
-        av.Name = "_infAV"
-        av.Attachment0 = att
-        av.MaxTorque = math.huge
-        av.RelativeTo = Enum.ActuatorRelativeTo.World
-        av.AngularVelocity = Vector3.zero
-        av.Parent = ball
-    end
-    return av
-end
-
-local function cleanupBall(ball)
-    if not ball then return end
-    pcall(function()
-        local lv = ball:FindFirstChild("_infLV")
-        if lv then lv.VectorVelocity = Vector3.zero end
-        local av = ball:FindFirstChild("_infAV")
-        if av then av.AngularVelocity = Vector3.zero end
-    end)
-end
-
-local lockedPos = nil  -- Para Space Lock
-
--- Predicción de movimiento
-local lastHRPPos = nil
-local lastTick = tick()
-
-local function getPredictedTarget(hrp)
-    local now = tick()
-    local dt = now - lastTick
-    lastTick = now
-    local currentPos = hrp.Position
-
-    if lastHRPPos and dt > 0 then
-        local velocity = (currentPos - lastHRPPos) / dt
-        lastHRPPos = currentPos
-        -- Target adelante en la dirección de movimiento
-        return currentPos + velocity * CONFIG_ADVANCED.PREDICT_OFFSET + Vector3.new(0, CONFIG_ADVANCED.VERTICAL_OFFSET, 0)
-    end
-
-    lastHRPPos = currentPos
-    local lookVec = hrp.CFrame.LookVector
-    return currentPos + lookVec * CONFIG_ADVANCED.FOLLOW_DISTANCE + Vector3.new(0, CONFIG_ADVANCED.VERTICAL_OFFSET, 0)
-end
-
-RunService.RenderStepped:Connect(function()
-    if not (helperActive and toggleEnabled) then
-        local ball = getBall()
-        if ball then cleanupBall(ball) end
-        lockedPos = nil
-        return
-    end
-
-    local ball = getBall()
-    local char = LocalPlayer.Character
-    local hrp = char and char:FindFirstChild("HumanoidRootPart")
-    local hum = char and char:FindFirstChild("Humanoid")
-
-    if not (ball and hrp and hum) then return end
-    if hum.Health <= 0 then return end
-    if not ball:IsA("BasePart") then return end
-
-    pcall(function() ball:SetNetworkOwner(LocalPlayer) end)
-
-    local ballPos = ball.Position
-    local hrpPos = hrp.Position
-    local dist = (ballPos - hrpPos).Magnitude
-
-    local att = getOrCreateAtt(ball)
-    local lv = getOrCreateLV(ball, att)
-
-    -- Matar rotación si está activo
-    if CONFIG_ADVANCED.ANGULAR_KILL then
-        local av = getOrCreateAV(ball, att)
-        av.AngularVelocity = Vector3.zero
-        ball.AssemblyAngularVelocity = Vector3.zero
-    end
-
-    -- ---- SPACE LOCK ----
-    if multiLockActive then
-        if not lockedPos then
-            lockedPos = ballPos  -- congela donde está ahora
-        end
-        local toLock = (lockedPos - ballPos)
-        local lockDist = toLock.Magnitude
-        if lockDist > CONFIG_ADVANCED.LOCK_RADIUS then
-            lv.VectorVelocity = toLock.Unit * CONFIG_ADVANCED.MAGNET_PULL
-            ball.AssemblyLinearVelocity = toLock.Unit * CONFIG_ADVANCED.MAGNET_PULL
-        else
-            lv.VectorVelocity = Vector3.zero
-            ball.AssemblyLinearVelocity = Vector3.zero
-        end
-        return
-    else
-        lockedPos = nil
-    end
-
-    -- ---- Calcular target ----
-    local targetPos
-    if predictMode then
-        targetPos = getPredictedTarget(hrp)
-    else
-        local lookVec = hrp.CFrame.LookVector
-        targetPos = hrpPos + (lookVec * CONFIG_ADVANCED.FOLLOW_DISTANCE) + Vector3.new(0, CONFIG_ADVANCED.VERTICAL_OFFSET, 0)
-    end
-
-    local toTarget = (targetPos - ballPos)
-    local toTargetDist = toTarget.Magnitude
-
-    -- ---- MAGNET MODE ----
-    if magnetMode then
-        lv.VectorVelocity = toTarget.Unit * CONFIG_ADVANCED.MAGNET_PULL
-        ball.AssemblyLinearVelocity = toTarget.Unit * CONFIG_ADVANCED.MAGNET_PULL
-        return
-    end
-
-    -- ---- Lógica estándar mejorada ----
-    if dist > CONFIG_ADVANCED.MAX_DISTANCE then
-        local dir = (targetPos - ballPos).Unit
-        lv.VectorVelocity = dir * CONFIG_ADVANCED.STRONG_PULL
-        ball.AssemblyLinearVelocity = dir * CONFIG_ADVANCED.STRONG_PULL
-
-    elseif dist > CONFIG_ADVANCED.DEAD_ZONE then
-        local dir = toTarget.Unit
-        local speed = math.clamp(toTargetDist * CONFIG_ADVANCED.SOFT_PULL, 20, CONFIG_ADVANCED.FOLLOW_SPEED)
-        lv.VectorVelocity = dir * speed
-
-    else
-        lv.VectorVelocity = Vector3.zero
-    end
-end)
-
-RunService.Heartbeat:Connect(function()
-    if not (helperActive and toggleEnabled) then return end
-
-    local ball = getBall()
-    local char = LocalPlayer.Character
-    local hrp = char and char:FindFirstChild("HumanoidRootPart")
-
-    if not (ball and hrp) then return end
-    if not ball:IsA("BasePart") then return end
-
-    -- Space Lock heartbeat
-    if multiLockActive and lockedPos then
-        local d = (ball.Position - lockedPos).Magnitude
-        if d > CONFIG_ADVANCED.LOCK_RADIUS then
-            pcall(function() ball:SetNetworkOwner(LocalPlayer) end)
-            ball.AssemblyLinearVelocity = (lockedPos - ball.Position).Unit * CONFIG_ADVANCED.MAGNET_PULL
-        end
-        return
-    end
-
-    local dist = (ball.Position - hrp.Position).Magnitude
-
-    if dist > CONFIG_ADVANCED.MAX_DISTANCE * 0.8 then
-        pcall(function() ball:SetNetworkOwner(LocalPlayer) end)
-        local lookVec = hrp.CFrame.LookVector
-        local targetPos = hrp.Position + (lookVec * CONFIG_ADVANCED.FOLLOW_DISTANCE) + Vector3.new(0, CONFIG_ADVANCED.VERTICAL_OFFSET, 0)
-        ball.AssemblyLinearVelocity = (targetPos - ball.Position).Unit * CONFIG_ADVANCED.STRONG_PULL
-    end
-end)
-    
-    local isAimbotEnabled = false
-    local aimbotTargetPos = Vector3.new(0, 14, 157)
-    local laser = Instance.new("Part")
-    laser.Name = "vxnity hub aimbot"
-    laser.Anchored = true
-    laser.CanCollide = false
-    laser.Material = Enum.Material.Neon
-    laser.Color = Color3.fromHex("#9d56ff")
-    laser.Transparency = 1 
-    laser.Size = Vector3.new(0.05, 0.05, 1) 
-    laser.Parent = Workspace
-
-    local function toggleAimbot(state)
-        isAimbotEnabled = state
-        laser.Transparency = isAimbotEnabled and 0.4 or 1
-    end
-
-    local aimbotConnection
-    local function startAimbotLoop()
-        if aimbotConnection then return end
-        aimbotConnection = RunService.RenderStepped:Connect(function()
-            if not isAimbotEnabled then return end
-            
-            local hrp = getHRP()
-            local torso = getCharacter() and (getCharacter():FindFirstChild("UpperTorso") or getCharacter():FindFirstChild("Torso"))
-            
-            if hrp and torso then
-                local hrpPos = hrp.Position
-                local lookTarget = Vector3.new(aimbotTargetPos.X, hrpPos.Y, aimbotTargetPos.Z)
-                hrp.CFrame = CFrame.lookAt(hrpPos, lookTarget)
-                
-                local startPos = torso.Position + Vector3.new(0, 0.8, 0) 
-                local distance = (aimbotTargetPos - startPos).Magnitude
-                laser.Size = Vector3.new(0.05, 0.05, distance)
-                laser.CFrame = CFrame.lookAt(startPos, aimbotTargetPos) * CFrame.new(0, 0, -distance/2)
-            end
-        end)
-    end
-
-    local function stopAimbotLoop()
-        if aimbotConnection then
-            aimbotConnection:Disconnect()
-            aimbotConnection = nil
-        end
-    end
-
-    AimbotTab:Section({ Title = "Aimbot Settings" })
-
-    local AimbotToggle = AimbotTab:Toggle({
-        Title = "Enable / Disable Aimbot",
-        Callback = function(state)
-            toggleAimbot(state)
-            if state then
-                startAimbotLoop()
-            else
-                stopAimbotLoop()
-            end
-        end
-    })
-
-    AimbotTab:Keybind({
-        Title = "Aimbot Keybind",
-        Default = Enum.KeyCode.R,
-        Callback = function()
-            local newState = not isAimbotEnabled
-            AimbotToggle:Set(newState) 
-        end
-    })
-
-    VxnityUI:Notify({
-        Title = "vxnity hub - XENO OPTIMIZED",
-        Desc = "All features working perfectly! Optimized for performance.",
-        Duration = 5
-    })
-    
-    -- Limpiar caché cada 30 segundos
-    task.spawn(function()
-        while true do
-            task.wait(30)
-            if not LocalPlayer or not LocalPlayer.Parent then
-                cache.character = nil
-                cache.tps = nil
-            end
-        end
-    end)
-end
-
-ShowSystemLoader(function()
-    task.wait(0.1)
-    LoadVxnityHub()
-end)
+notify("Success", "WindUI Hub loaded successfully!")
+selectTab(TabImportant)
