@@ -86,7 +86,7 @@ function VxnityUI:Notify(opts)
     local duration = opts.Duration or 3
 
     local ok, coreGui = pcall(function() return game:GetService("CoreGui") end)
-    local parent = ok and coreGui or LocalPlayer:WaitForChild("PlayerGui")
+    local parent = (ok and coreGui) or LocalPlayer:WaitForChild("PlayerGui")
     
     -- Limpiar notificación anterior
     local existing = parent:FindFirstChild("VxnityNotifGui")
@@ -140,15 +140,19 @@ function VxnityUI:Notify(opts)
 
     -- Animación entrada
     frame.Position = UDim2.new(1, 10, 1, -75)
-    TweenService:Create(frame, TweenInfo.new(0.3, Enum.EasingStyle.Quart), {
-        Position = UDim2.new(1, -295, 1, -75)
-    }):Play()
+    pcall(function()
+        TweenService:Create(frame, TweenInfo.new(0.3, Enum.EasingStyle.Quart), {
+            Position = UDim2.new(1, -295, 1, -75)
+        }):Play()
+    end)
 
     task.delay(duration, function()
         if NotifGui and NotifGui.Parent then
-            TweenService:Create(frame, TweenInfo.new(0.3, Enum.EasingStyle.Quart), {
-                Position = UDim2.new(1, 10, 1, -75)
-            }):Play()
+            pcall(function()
+                TweenService:Create(frame, TweenInfo.new(0.3, Enum.EasingStyle.Quart), {
+                    Position = UDim2.new(1, 10, 1, -75)
+                }):Play()
+            end)
             task.wait(0.35)
             pcall(function() NotifGui:Destroy() end)
         end
@@ -337,13 +341,15 @@ function VxnityUI:CreateWindow(opts)
 
     MinBtn.MouseButton1Click:Connect(function()
         minimized = not minimized
-        TweenService:Create(MainFrame, TweenInfo.new(0.25), {
-            Size = minimized and UDim2.fromOffset(winW, isMobile and 40 or 48) or UDim2.fromOffset(winW, winH)
-        }):Play()
+        pcall(function()
+            TweenService:Create(MainFrame, TweenInfo.new(0.25), {
+                Size = minimized and UDim2.fromOffset(winW, isMobile and 40 or 48) or UDim2.fromOffset(winW, winH)
+            }):Play()
+        end)
     end)
 
     CloseBtn.MouseButton1Click:Connect(function()
-        TweenService:Create(MainFrame, TweenInfo.new(0.2), {Size = UDim2.fromOffset(winW, 0)}):Play()
+        pcall(function() TweenService:Create(MainFrame, TweenInfo.new(0.2), {Size = UDim2.fromOffset(winW, 0)}):Play() end)
         task.wait(0.25)
         ScreenGui:Destroy()
     end)
@@ -403,17 +409,21 @@ function VxnityUI:CreateWindow(opts)
     local function setActiveTab(tabPage, tabBtn)
         if currentTab then
             currentTab.Page.Visible = false
-            TweenService:Create(currentTab.Btn, TweenInfo.new(0.15), {
-                BackgroundColor3 = Color3.fromRGB(12, 12, 12),
-                BackgroundTransparency = 0
-            }):Play()
+            pcall(function()
+                TweenService:Create(currentTab.Btn, TweenInfo.new(0.15), {
+                    BackgroundColor3 = Color3.fromRGB(12, 12, 12),
+                    BackgroundTransparency = 0
+                }):Play()
+            end)
             currentTab.Btn.TextLabel.TextColor3 = TEXT_GRAY
         end
         tabPage.Visible = true
-        TweenService:Create(tabBtn, TweenInfo.new(0.15), {
-            BackgroundColor3 = Color3.fromRGB(25, 12, 40),
-            BackgroundTransparency = 0
-        }):Play()
+        pcall(function()
+            TweenService:Create(tabBtn, TweenInfo.new(0.15), {
+                BackgroundColor3 = Color3.fromRGB(25, 12, 40),
+                BackgroundTransparency = 0
+            }):Play()
+        end)
         tabBtn.TextLabel.TextColor3 = ACCENT
         currentTab = {Page = tabPage, Btn = tabBtn}
     end
@@ -582,13 +592,17 @@ function VxnityUI:CreateWindow(opts)
             local toggleObj = {}
             function toggleObj:Set(v)
                 value = v
-                TweenService:Create(switchBG, TweenInfo.new(0.15), {
-                    BackgroundColor3 = v and ACCENT or Color3.fromRGB(40, 40, 40)
-                }):Play()
-                TweenService:Create(knob, TweenInfo.new(0.15), {
-                    Position = v and UDim2.fromOffset(19, 3) or UDim2.fromOffset(3, 3),
-                    BackgroundColor3 = v and TEXT_WHITE or Color3.fromRGB(180, 180, 180)
-                }):Play()
+                pcall(function()
+                    TweenService:Create(switchBG, TweenInfo.new(0.15), {
+                        BackgroundColor3 = v and ACCENT or Color3.fromRGB(40, 40, 40)
+                    }):Play()
+                end)
+                pcall(function()
+                    TweenService:Create(knob, TweenInfo.new(0.15), {
+                        Position = v and UDim2.fromOffset(19, 3) or UDim2.fromOffset(3, 3),
+                        BackgroundColor3 = v and TEXT_WHITE or Color3.fromRGB(180, 180, 180)
+                    }):Play()
+                end)
                 if opts2.Callback then opts2.Callback(v) end
             end
 
@@ -816,9 +830,9 @@ function VxnityUI:CreateWindow(opts)
             arrow.Parent = f
 
             btn.MouseButton1Click:Connect(function()
-                TweenService:Create(f, TweenInfo.new(0.08), {BackgroundColor3 = Color3.fromRGB(25, 12, 40)}):Play()
+                pcall(function() TweenService:Create(f, TweenInfo.new(0.08), {BackgroundColor3 = Color3.fromRGB(25, 12, 40)}):Play() end)
                 task.wait(0.1)
-                TweenService:Create(f, TweenInfo.new(0.08), {BackgroundColor3 = BG_ELEM}):Play()
+                pcall(function() TweenService:Create(f, TweenInfo.new(0.08), {BackgroundColor3 = BG_ELEM}):Play() end)
                 if opts2.Callback then opts2.Callback() end
             end)
         end
@@ -1013,7 +1027,11 @@ local function ShowSystemLoader(onFinished)
     local ok, coreGui = pcall(function()
         return game:GetService("CoreGui")
     end)
-    ScreenGui.Parent = ok and coreGui or LocalPlayer:WaitForChild("PlayerGui")
+    if ok and coreGui then
+        ScreenGui.Parent = coreGui
+    else
+        ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+    end
 
     local bg = Instance.new("Frame")
     bg.Size = UDim2.new(1, 0, 1, 0)
@@ -1042,7 +1060,7 @@ local function ShowSystemLoader(onFinished)
     subtitle.TextTransparency = 1
     subtitle.Parent = bg
 
-    TweenService:Create(title, TweenInfo.new(0.5), {TextTransparency = 0}):Play()
+    pcall(function() TweenService:Create(title, TweenInfo.new(0.5), {TextTransparency = 0}):Play() end)
     task.wait(0.3)
 
     local steps = {
@@ -1054,14 +1072,14 @@ local function ShowSystemLoader(onFinished)
 
     for _, text in ipairs(steps) do
         subtitle.Text = text
-        TweenService:Create(subtitle, TweenInfo.new(0.25), {TextTransparency = 0}):Play()
+        pcall(function() TweenService:Create(subtitle, TweenInfo.new(0.25), {TextTransparency = 0}):Play() end)
         task.wait(0.6)
-        TweenService:Create(subtitle, TweenInfo.new(0.25), {TextTransparency = 1}):Play()
+        pcall(function() TweenService:Create(subtitle, TweenInfo.new(0.25), {TextTransparency = 1}):Play() end)
         task.wait(0.15)
     end
 
-    TweenService:Create(bg, TweenInfo.new(0.4), {BackgroundTransparency = 1}):Play()
-    TweenService:Create(title, TweenInfo.new(0.3), {TextTransparency = 1}):Play()
+    pcall(function() TweenService:Create(bg, TweenInfo.new(0.4), {BackgroundTransparency = 1}):Play() end)
+    pcall(function() TweenService:Create(title, TweenInfo.new(0.3), {TextTransparency = 1}):Play() end)
 
     task.wait(0.5)
     ScreenGui:Destroy()
@@ -1120,29 +1138,35 @@ local function LoadVxnityHub()
     local topbarHeight = isMobile and 40 or 48
     local iconSize = isMobile and 18 or 22
 
-    local Window = VxnityUI:CreateWindow({
-        Title = "vxnity hub",
-        Author = "vxnity team",
-        Folder = "vxnityHub",
-        IconSize = iconSize,
-        NewElements = true,
-        Size = windowSize,
-        HideSearchBar = false,
-        OpenButton = {
-            Title = "vxnity",
-            CornerRadius = UDim.new(0, 8),
-            StrokeThickness = 2,
-            Enabled = true,
-            Draggable = true,
-            OnlyMobile = false,
-            Scale = 1,
-            Color = ColorSequence.new(Color3.fromHex("#9d56ff"), Color3.fromHex("#7b2eff"))
-        },
-        Topbar = {
-            Height = topbarHeight,
-            ButtonsType = "Mac",
-        },
-    })
+    local success, Window = pcall(function()
+        return VxnityUI:CreateWindow({
+            Title = "vxnity hub",
+            Author = "vxnity team",
+            Folder = "vxnityHub",
+            IconSize = iconSize,
+            NewElements = true,
+            Size = windowSize,
+            HideSearchBar = false,
+            OpenButton = {
+                Title = "vxnity",
+                CornerRadius = UDim.new(0, 8),
+                StrokeThickness = 2,
+                Enabled = true,
+                Draggable = true,
+                OnlyMobile = false,
+                Scale = 1,
+                Color = ColorSequence.new(Color3.fromHex("#9d56ff"), Color3.fromHex("#7b2eff"))
+            },
+            Topbar = {
+                Height = topbarHeight,
+                ButtonsType = "Mac",
+            },
+        })
+    end)
+    if not success or not Window then
+        VxnityUI:Notify({ Title = "Error", Desc = "Failed to create window", Duration = 2 })
+        return
+    end
 
     do
         VxnityUI:AddTheme({
